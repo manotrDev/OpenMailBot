@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>OpenMailBot - Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>⚙️ OpenMailBot Settings</h1>
+      <p class="subtitle">Configure your AI providers and preferences</p>
+    </div>
+
+    <!-- ═══════════════ PAGE 1: Mode + Agent URL ═══════════════ -->
+    <div id="page-1">
+      <form id="page1-form" novalidate>
+
+        <!-- Page 1 Header -->
+        <div style="text-align: center; margin-bottom: 24px;">
+          <h2 style="margin: 0 0 8px 0; font-size: 20px; color: #1a73e8;">🚀 Step 1: Choose Your Setup</h2>
+          <p style="margin: 0; font-size: 13px; color: #666;">Select your AI provider and agent location</p>
+        </div>
+
+        <!-- Email Account -->
+        <section class="settings-section">
+          <h2>📧 Email Account</h2>
+          <div class="form-group">
+            <label>Email ID</label>
+            <div id="detected-email" class="readonly-field">Detecting account…</div>
+          </div>
+        </section>
+
+        <!-- Mode (mandatory) -->
+        <section class="settings-section mode-section">
+          <h2>🔧 Mode <span class="required-star">*</span></h2>
+          <div class="form-group">
+            <label for="mode">Select Mode <span class="required-star">*</span></label>
+            <select id="mode" name="mode" required>
+              <option value="">— Choose a mode —</option>
+              <option value="manotr">Manotr (no API keys needed)</option>
+              <option value="local">Local (local URLs like Ollama)</option>
+              <option value="external">External API (your own API keys)</option>
+            </select>
+            <p class="help-text">
+              <em>Manotr: Uses built-in AI hosted at omb.manotr.com — no configuration needed.<br>
+              Local: Uses locally hosted services like Ollama.<br>
+              External API: Use your own API keys for each provider.</em>
+            </p>
+          </div>
+
+          <!-- Agent URL — read-only display for Manotr, required input for others -->
+          <div class="form-group hidden" id="agent-url-group">
+            <label>🌐 Agent URL <span class="required-star" id="agent-url-star">*</span></label>
+
+            <!-- Manotr: display only, no editing -->
+            <div id="agent-url-display" class="readonly-field readonly-field-ok hidden">
+              http://omb.manotr.com
+            </div>
+
+            <!-- Non-Manotr: editable input -->
+            <input type="url" id="agent_url" name="agent_url"
+                   placeholder="http://your-server:5050"
+                   class="hidden"
+                   required>
+            <p class="help-text" id="agent-url-hint"></p>
+            <p class="help-text" style="font-size:11px;color:#666;margin-top:4px;">
+              💡 Tip: If your server shows <code>0.0.0.0:5051</code>, use <code>localhost:5051</code> or <code>127.0.0.1:5051</code> instead.
+            </p>
+
+            <!-- Connect button + status (non-Manotr only) -->
+            <div id="connect-row" class="connect-row hidden">
+              <button type="button" id="connect-btn" class="btn btn-connect">
+                🔗 Connect
+              </button>
+              <span id="connect-status" class="connect-status"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page-1 nav -->
+        <div class="button-group">
+          <button type="button" id="back-page1-btn" class="btn btn-default hidden">
+            ← Back
+          </button>
+          <button type="button" id="next-btn" class="btn btn-primary" disabled>
+            Next →
+          </button>
+        </div>
+
+        <div id="page1-status" class="status-message hidden"></div>
+      </form>
+    </div><!-- /#page-1 -->
+
+
+    <!-- ═══════════════ PAGE 2: Rest of Settings ═══════════════ -->
+    <div id="page-2" class="hidden">
+      <form id="settings-form">
+
+        <!-- Page 2 Header -->
+        <div style="text-align: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #e0e0e0;">
+          <h2 style="margin: 0 0 8px 0; font-size: 20px; color: #1a73e8;">⚙️ Step 2: Configure Providers</h2>
+          <p style="margin: 0; font-size: 13px; color: #666;">Set up your LLM, embedding, and other services</p>
+        </div>
+
+        <!-- LLM Provider -->
+        <section class="settings-section">
+          <h2>🤖 LLM Provider</h2>
+          <div class="form-group">
+            <label for="llm_provider">Provider</label>
+            <select id="llm_provider" name="llm_provider">
+              <option value="manotr">Manotr</option>
+              <option value="openai">OpenAI</option>
+              <option value="anthropic">Anthropic (Claude)</option>
+              <option value="groq">Groq</option>
+              <option value="ollama">Ollama (Self-hosted)</option>
+            </select>
+          </div>
+
+          <!-- API key — shown for cloud providers -->
+          <div class="form-group hidden" id="llm-api-key-group">
+            <label for="llm_api_key">API Key</label>
+            <input type="password" id="llm_api_key" name="llm_api_key" placeholder="Your API key">
+          </div>
+
+          <!-- Fetch models button for cloud providers (OpenAI, Anthropic, Groq) -->
+          <div class="form-group hidden" id="llm-cloud-fetch-group">
+            <button type="button" id="llm-cloud-fetch-btn" class="btn btn-connect">
+              ✅ Validate API Key & Fetch Models
+            </button>
+            <span id="llm-cloud-fetch-status" class="connect-status"></span>
+          </div>
+
+          <!-- Model dropdown — populated dynamically per provider -->
+          <div class="form-group hidden" id="llm-model-group">
+            <label for="llm_model">Model</label>
+            <select id="llm_model" name="llm_model">
+              <option value="">— Select a model —</option>
+            </select>
+          </div>
+
+          <!-- Ollama: base URL (local or self-hosted remote) -->
+          <div class="form-group hidden" id="llm-base-url-group">
+            <label for="llm_base_url">Ollama URL</label>
+            <input type="url" id="llm_base_url" name="llm_base_url"
+                   placeholder="http://localhost:11434">
+            <p class="help-text"><em>Local default: <code>http://localhost:11434</code>.
+              For a remote server enter its public URL, e.g.
+              <code>https://ollama.myserver.com</code></em></p>
+          </div>
+
+          <!-- Ollama: optional API key for secured/remote instances -->
+          <div class="form-group hidden" id="llm-ollama-api-key-group">
+            <label for="llm_ollama_api_key">Ollama API Key <span style="font-weight:400;color:#666;">(optional)</span></label>
+            <input type="password" id="llm_ollama_api_key" name="llm_ollama_api_key"
+                   placeholder="Bearer token if your Ollama instance requires auth">
+            <p class="help-text"><em>Leave blank for local/unauthenticated instances.</em></p>
+          </div>
+
+          <!-- Ollama: fetch models button + status -->
+          <div class="form-group hidden" id="llm-ollama-fetch-group">
+            <button type="button" id="llm-fetch-models-btn" class="btn btn-connect">
+              ✅ Connect to Ollama & Fetch Models
+            </button>
+            <span id="llm-fetch-status" class="connect-status"></span>
+          </div>
+
+          <!-- Test / validate button (all providers except manotr) -->
+          <div class="form-group hidden" id="llm-test-group">
+            <button type="button" id="llm-test-btn" class="btn btn-connect">
+              🔍 Test LLM Connection
+            </button>
+            <span id="llm-test-status" class="connect-status"></span>
+          </div>
+        </section>
+
+        <!-- Embedding Provider -->
+        <section class="settings-section">
+          <h2>📊 Embedding Provider</h2>
+          
+          <!-- Disclaimer for locked embedding provider -->
+          <div id="embedding-provider-disclaimer" class="settings-notice hidden">
+            <strong>⚠️ Important:</strong> The embedding provider is locked after initial onboarding to prevent 
+            loss of email indexes. To change providers, you must re-index your entire email database.
+          </div>
+          
+          <div class="form-group">
+            <label for="embedding_provider">Provider</label>
+            <select id="embedding_provider" name="embedding_provider">
+              <option value="manotr">Manotr</option>
+              <option value="openai">OpenAI</option>
+              <option value="ollama">Ollama</option>
+            </select>
+          </div>
+
+          <!-- API key — cloud providers -->
+          <div class="form-group hidden" id="embedding-api-key-group">
+            <label for="embedding_api_key">API Key</label>
+            <input type="password" id="embedding_api_key" name="embedding_api_key" placeholder="Your API key">
+          </div>
+
+          <!-- Fetch models button for cloud providers (OpenAI) -->
+          <div class="form-group hidden" id="embedding-cloud-fetch-group">
+            <button type="button" id="embedding-cloud-fetch-btn" class="btn btn-connect">
+              ✅ Validate API Key & Fetch Models
+            </button>
+            <span id="embedding-cloud-fetch-status" class="connect-status"></span>
+          </div>
+
+          <!-- Model dropdown — populated dynamically -->
+          <div class="form-group hidden" id="embedding-model-group">
+            <label for="embedding_model">Embedding Model</label>
+            <select id="embedding_model" name="embedding_model">
+              <option value="">— Select a model —</option>
+            </select>
+          </div>
+
+          <!-- Ollama: base URL -->
+          <div class="form-group hidden" id="embedding-ollama-url-group">
+            <label for="embedding_base_url">Ollama URL</label>
+            <input type="url" id="embedding_base_url" name="embedding_base_url"
+                   placeholder="http://localhost:11434">
+            <p class="help-text"><em>Local: <code>http://localhost:11434</code> — or your remote Ollama URL.</em></p>
+          </div>
+
+          <!-- Ollama: optional API key -->
+          <div class="form-group hidden" id="embedding-ollama-api-key-group">
+            <label for="embedding_ollama_api_key">Ollama API Key <span style="font-weight:400;color:#666;">(optional)</span></label>
+            <input type="password" id="embedding_ollama_api_key" name="embedding_ollama_api_key"
+                   placeholder="Bearer token for secured Ollama instances">
+          </div>
+
+          <!-- Fetch Ollama embedding models -->
+          <div class="form-group hidden" id="embedding-ollama-fetch-group">
+            <button type="button" id="embedding-fetch-models-btn" class="btn btn-connect">
+              ✅ Connect to Ollama & Fetch Models
+            </button>
+            <span id="embedding-fetch-status" class="connect-status"></span>
+          </div>
+
+          <!-- Test embedding connection -->
+          <div class="form-group hidden" id="embedding-test-group">
+            <button type="button" id="embedding-test-btn" class="btn btn-connect">
+              🔍 Test Embedding Connection
+            </button>
+            <span id="embedding-test-status" class="connect-status"></span>
+          </div>
+        </section>
+
+        <!-- Vector Database -->
+        <section class="settings-section">
+          <h2>🗄️ Vector Database</h2>
+          <div class="form-group">
+            <label for="vector_provider">Provider</label>
+            <select id="vector_provider" name="vector_provider">
+              <option value="manotr">Manotr</option>
+              <option value="local">Local (ChromaDB)</option>
+              <option value="pinecone">Pinecone</option>
+              <option value="qdrant">Qdrant</option>
+            </select>
+            <p class="help-text">
+              <strong>Local (ChromaDB):</strong> Stores embeddings in <code>agent/data/{user_id}/vector_db/</code> directory on your server. No API key or URL required.
+            </p>
+          </div>
+          <div class="form-group hidden" id="vector-url-group">
+            <label for="vector_url">Server URL</label>
+            <input type="text" id="vector_url" name="vector_url"
+                   placeholder="e.g., https://your-index.pinecone.io  or  http://localhost:6333">
+          </div>
+          <div class="form-group hidden" id="vector-api-key-group">
+            <label for="vector_api_key">API Key</label>
+            <input type="password" id="vector_api_key" name="vector_api_key" placeholder="Your API key">
+          </div>
+          <!-- Test vector DB connection -->
+          <div class="form-group hidden" id="vector-test-group">
+            <button type="button" id="vector-test-btn" class="btn btn-connect">
+              🔍 Test Vector DB Connection
+            </button>
+            <span id="vector-test-status" class="connect-status"></span>
+          </div>
+        </section>
+
+        <!-- User Profile -->
+        <section class="settings-section">
+          <h2>👤 User Profile (for drafts) <span style="color:#d93025;font-size:14px;">— Required</span></h2>
+          <div class="form-group">
+            <label for="user_name">Your Name <span style="color:#d93025;">*</span></label>
+            <input type="text" id="user_name" name="user_name"
+                   placeholder="Used in email signatures" required>
+          </div>
+          <div class="form-group">
+            <label for="user_position">Your Position/Title <span style="color:#d93025;">*</span></label>
+            <input type="text" id="user_position" name="user_position"
+                   placeholder="e.g., Product Manager, Developer" required>
+          </div>
+          <div class="form-group">
+            <label for="user_tone">Preferred Tone</label>
+            <select id="user_tone" name="user_tone">
+              <option value="professional">Professional</option>
+              <option value="friendly">Friendly</option>
+              <option value="formal">Formal</option>
+              <option value="casual">Casual</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="system_prompt">Custom System Prompt</label>
+            <textarea id="system_prompt" name="system_prompt" rows="4"
+                      placeholder="Optional: Override default AI behavior"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="draft_font">Draft Font</label>
+            <select id="draft_font" name="draft_font">
+              <option value="arial">Arial (Default)</option>
+              <option value="times-new-roman">Times New Roman</option>
+              <option value="courier-new">Courier New</option>
+              <option value="georgia">Georgia</option>
+              <option value="verdana">Verdana</option>
+              <option value="tahoma">Tahoma</option>
+              <option value="trebuchet-ms">Trebuchet MS</option>
+            </select>
+            <p class="help-text"><em>Font to use for all generated draft emails</em></p>
+          </div>
+        </section>
+
+        <!-- Advanced Settings -->
+        <section class="settings-section">
+          <h2>🔧 Advanced Settings</h2>
+          <div class="form-group">
+            <label for="monitor_inactivity_hours">⏱️ Monitor Inactivity Cap (hours)</label>
+            <input type="number" id="monitor_inactivity_hours" name="monitor_inactivity_hours"
+                   min="1" max="720" value="12">
+            <p class="help-text"><em>If you don't open Thunderbird for this many hours, only process emails from the last N hours on restart (prevents huge backlogs). Default: 12 hours.</em></p>
+          </div>
+          <div class="form-group">
+            <label>Domain / Email Filters</label>
+            <p class="help-text"><em>Emails from these domains/addresses are excluded from bulk
+              indexing (one per line).</em></p>
+            <textarea id="domain_filters" name="domain_filters" rows="4"
+                      placeholder="example.com&#10;user@example.com"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="process_months">Historical Email Indexing — Process last</label>
+            <select id="process_months" name="process_months">
+              <option value="10days">Last 10 days</option>
+              <option value="1">1 month</option>
+              <option value="3" selected>3 months</option>
+              <option value="6">6 months</option>
+              <option value="12">1 year</option>
+              <option value="24">2 years</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Action Buttons -->
+        <div class="button-group">
+          <button type="button" id="back-btn" class="btn btn-default">← Back</button>
+          <button type="submit" class="btn btn-primary" id="save-btn">💾 Save &amp; Verify</button>
+          <button type="button" id="reset-btn" class="btn btn-default">🔄 Reset to Defaults</button>
+        </div>
+
+        <div id="status-message" class="status-message hidden"></div>
+      </form>
+    </div><!-- /#page-2 -->
+
+  </div><!-- /.container -->
+
+  <script src="../auth_fetch.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

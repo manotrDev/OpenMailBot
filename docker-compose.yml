@@ -1,0 +1,27 @@
+# OpenMailBot - docker compose up -d --build
+# Admin password (first start only): docker logs openmailbot 2>&1 | grep -A3 "ADMIN PASSWORD"
+services:
+  openmailbot:
+    build: .
+    image: openmailbot:latest
+    container_name: openmailbot
+    restart: unless-stopped
+    ports:
+      - "5051:5051"   # Backend API + admin dashboard
+      - "9003:9003"   # Agent chat UI
+    volumes:
+      # All data, keys, the admin password hash and /data/.env live here.
+      - openmailbot-data:/data
+    environment:
+      # Ollama running on the host machine (not inside this container).
+      # These override the localhost values in /data/.env.
+      INBUILT_OLLAMA_URL: http://host.docker.internal:11434
+      MANOTR_OLLAMA: http://host.docker.internal:11434
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      # Uncomment to choose your own admin password instead of a generated one:
+      # ADMIN_PASSWORD: change-me
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # needed on Linux
+
+volumes:
+  openmailbot-data:

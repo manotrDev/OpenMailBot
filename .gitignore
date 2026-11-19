@@ -1,0 +1,51 @@
+# --- Secrets & local config (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+client_secret*.json
+credentials*.json
+token*.json
+.claude/settings.local.json
+
+# --- Python ---
+.venv/
+venv/
+**/venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# --- Runtime data created by the servers (user mail, keys, hashes) ---
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+backend/data/*
+agent/data/*
+agent_backend/database/user_emails/*
+!**/.gitkeep
+backend/logs/
+logs/
+*.log
+chroma_db/
+chroma_data/
+
+# --- Node / Next.js ---
+node_modules/
+frontend/.next/
+frontend/out/
+
+# --- Built add-on packages (publish these as GitHub Release assets instead) ---
+*.xpi
+addon/**/*.zip
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.lnk

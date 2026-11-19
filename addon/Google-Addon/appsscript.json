@@ -1,0 +1,53 @@
+{
+  "timeZone": "Asia/Kolkata",
+  "runtimeVersion": "V8",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/gmail.addons.execute",
+    "https://www.googleapis.com/auth/gmail.addons.current.message.readonly",
+    "https://www.googleapis.com/auth/gmail.addons.current.message.metadata",
+    "https://www.googleapis.com/auth/gmail.addons.current.action.compose",
+    "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/script.external_request",
+    "https://www.googleapis.com/auth/userinfo.email",
+    "openid"
+  ],
+  "addOns": {
+    "common": {
+      "name": "OpenMailBot",
+      "logoUrl": "https://www.gstatic.com/images/branding/product/1x/apps_script_48dp.png",
+      "layoutProperties": {
+        "primaryColor": "#4285f4"
+      },
+      "openLinkUrlPrefixes": [
+        "https://mail.google.com/"
+      ]
+    },
+    "gmail": {
+      "contextualTriggers": [
+        {
+          "unconditional": {},
+          "onTriggerFunction": "onGmailMessageOpen"
+        }
+      ],
+      "homepageTrigger": {
+        "runFunction": "onGmailHomepage",
+        "enabled": true
+      },
+      "composeTrigger": {
+        "selectActions": [
+          {
+            "text": "AI Assistant",
+            "runFunction": "buildAddOn"
+          }
+        ],
+        "draftAccess": "METADATA"
+      },
+      "universalActions": [
+        {
+          "text": "Open AI Assistant",
+          "runFunction": "onGmailHomepage"
+        }
+      ]
+    }
+  }
+}

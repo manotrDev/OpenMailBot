@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenMailBot - Admin Console</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-3"></div>
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="flex-grow flex items-center justify-center p-4">
+        <div class="bg-slate-800 p-8 rounded-2xl shadow-2xl border border-slate-700 w-full max-w-md transition-all duration-300 hover:border-violet-500/50">
+            <div class="text-center mb-8">
+                <img src="/favicon.svg" alt="" class="w-16 h-16 mx-auto mb-4 rounded-2xl">
+                <h1 class="text-3xl font-extrabold text-white">openmail<span class="text-amber-400">Bot</span></h1>
+                <p class="text-slate-400 mt-2">Central Security & Admin Credentials</p>
+            </div>
+            
+            <div id="login-error" class="hidden bg-rose-500/10 border border-rose-500/20 text-rose-300 p-3 rounded-lg text-sm mb-5 text-center flex items-center justify-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span id="login-error-text">Invalid credentials</span>
+            </div>
+
+            <form id="login-form" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-1.5">Admin Username</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i class="fa-solid fa-user"></i>
+                        </span>
+                        <input type="text" id="username" required
+                            class="bg-slate-900/50 block w-full pl-10 pr-3 py-2.5 rounded-lg border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500 sm:text-sm transition-all">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-1.5">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" id="password" required
+                            class="bg-slate-900/50 block w-full pl-10 pr-3 py-2.5 rounded-lg border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500 sm:text-sm transition-all">
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-md text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-violet-500 transition-all hover:scale-[1.01] active:scale-[0.99] mt-2">
+                    Access Dashboard
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN ADMIN INTERFACE -->
+    <div id="admin-interface" class="hidden flex-grow flex flex-col">
+        <!-- TOP NAV -->
+        <header class="bg-slate-800 border-b border-slate-700 sticky top-0 z-40 px-6 py-4 flex items-center justify-between shadow-lg">
+            <div class="flex items-center gap-3">
+                <img src="/favicon.svg" alt="" class="w-10 h-10 rounded-xl">
+                <div>
+                    <h2 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                        OpenMailBot <span class="bg-violet-500/10 text-violet-400 font-semibold py-0.5 px-2 rounded-md text-xs border border-violet-500/20">Admin Panel</span>
+                    </h2>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <span id="active-user-badge" class="hidden bg-slate-900 text-violet-300 py-1.5 px-3 border border-slate-700 hover:border-violet-500/30 rounded-full text-sm font-semibold flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-circle text-emerald-400 text-xs animate-pulse"></i>
+                    <span id="active-user-name">Loading...</span>
+                </span>
+                <button onclick="openAccountSelector()" class="bg-slate-700 hover:bg-slate-600 text-slate-100 py-2 px-4 rounded-lg flex items-center gap-2 text-sm font-semibold transition-all">
+                    <i class="fa-solid fa-users"></i> Accounts List
+                </button>
+                <button onclick="openAgentUsers()" class="bg-slate-700 hover:bg-slate-600 text-slate-100 py-2 px-4 rounded-lg flex items-center gap-2 text-sm font-semibold transition-all">
+                    <i class="fa-solid fa-user-group"></i> Agent Users
+                </button>
+                <button onclick="openPairingKey()" class="bg-slate-700 hover:bg-slate-600 text-slate-100 py-2 px-4 rounded-lg flex items-center gap-2 text-sm font-semibold transition-all">
+                    <i class="fa-solid fa-key"></i> Pairing Key
+                </button>
+                <button onclick="openChangePassword()" class="bg-slate-700 hover:bg-slate-600 text-slate-100 py-2 px-4 rounded-lg flex items-center gap-2 text-sm font-semibold transition-all">
+                    <i class="fa-solid fa-lock"></i> Password
+                </button>
+                <button onclick="handleLogout()" class="text-slate-400 hover:text-white px-2 py-1 flex items-center gap-1 text-sm font-medium transition-all">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Change the admin password -->
+        <div id="password-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4" style="z-index:70" onclick="if (event.target === this) closeChangePassword()">
+            <form id="password-form" class="bg-slate-800 border border-slate-700 rounded-xl shadow-2xl w-full max-w-md p-6">
+                <h2 class="text-lg font-semibold text-slate-100 mb-1"><i class="fa-solid fa-lock text-violet-400 mr-2"></i>Admin password</h2>
+                <p class="text-sm text-slate-400 mb-4">Other signed-in admin sessions end when you change it. At least 12 characters.</p>
+                <input type="password" id="pw-current" required autocomplete="current-password" placeholder="Current password" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 mb-3">
+                <input type="password" id="pw-new" required minlength="12" autocomplete="new-password" placeholder="New password" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 mb-3">
+                <input type="password" id="pw-confirm" required minlength="12" autocomplete="new-password" placeholder="Repeat new password" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100">
+                <p id="pw-error" class="text-xs text-rose-300 mt-3 hidden"></p>
+                <div class="flex gap-2 mt-5">
+                    <button type="submit" class="flex-1 bg-violet-600 hover:bg-violet-500 text-white py-2 px-4 rounded-lg text-sm font-semibold transition-all">Change password</button>
+                    <button type="button" onclick="closeChangePassword()" class="bg-slate-700 hover:bg-slate-600 text-slate-100 py-2 px-4 rounded-lg text-sm font-semibold transition-all">Cancel</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Add-on pairing key (needed to approve an add-on from another device) -->
+        <div id="pairing-key-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4" style="z-index:70" onclick="if (event.target === this) closePairingKey()">
+            <div class="bg-slate-800 border border-slate-700 rounded-xl shadow-2xl w-full max-w-md p-6">
+                <h2 class="text-lg font-semibold text-slate-100 mb-1"><i class="fa-solid fa-key text-violet-400 mr-2"></i>Add-on pairing key</h2>
+                <p class="text-sm text-slate-400 mb-4">Type this on the approval page when you connect a mail add-on from a device other than this server. On the server machine itself it is not needed.</p>
+                <div id="pairing-key-value" class="bg-slate-900 border border-slate-700 rounded-lg p-4 text-center font-mono text-xl tracking-widest text-violet-200 select-all break-all">…</div>
+                <p id="pairing-key-note" class="text-xs text-slate-500 mt-3"></p>
+                <div class="flex gap-2 mt-5">
+                    <button id="pairing-key-regen" onclick="regeneratePairingKey()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-100 py-2 px-4 rounded-lg text-sm font-semibold transition-all">Generate new key</button>
+                    <button onclick="closePairingKey()" class="bg-violet-600 hover:bg-violet-500 text-white py-2 px-4 rounded-lg text-sm font-semibold transition-all">Done</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Agent app sign-ups (agent_backend on :9003) and their connected mailboxes -->
+        <div id="agent-users-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4" style="z-index:70" onclick="if (event.target === this) closeAgentUsers()">
+            <div class="bg-slate-800 border border-slate-700 rounded-xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col p-6">
+                <div class="flex items-start justify-between gap-4 mb-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-100 mb-1"><i class="fa-solid fa-user-group text-violet-400 mr-2"></i>Agent users</h2>
+                        <p class="text-sm text-slate-400">People who signed up in the agent app (port 9003) and the mailboxes each one has connected.</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="loadAgentUsers()" title="Refresh" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-700 transition"><i class="fa-solid fa-rotate-right"></i></button>
+                        <button onclick="closeAgentUsers()" title="Close" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-700 transition"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+                <div id="agent-users-totals" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4"></div>
+                <input type="search" id="agent-users-filter" oninput="renderAgentUsers()" placeholder="Filter by username or email" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 placeholder-slate-500 mb-3 focus:outline-none focus:border-violet-500">
+                <div class="flex-grow overflow-auto border border-slate-700 rounded-lg">
+                    <table class="w-full text-sm">
+                        <thead class="bg-slate-900 text-slate-400 text-xs uppercase tracking-wide sticky top-0">
+                            <tr>
+                                <th class="text-left font-semibold px-4 py-2.5">User</th>
+                                <th class="text-left font-semibold px-4 py-2.5">Connected mailboxes</th>
+                                <th class="text-left font-semibold px-4 py-2.5 whitespace-nowrap">Signed up</th>
+                                <th class="text-left font-semibold px-4 py-2.5 whitespace-nowrap">Last login</th>
+                            </tr>
+                        </thead>
+                        <tbody id="agent-users-body" class="divide-y divide-slate-700/60"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- DASHBOARD WORKSPACE -->
+        <div class="flex-grow p-6 lg:p-8 max-w-7xl mx-auto w-full flex flex-col">
+            <!-- EMPTY STATE / WELCOME screen -->
+            <div id="empty-workspace-state" class="flex-grow flex flex-col items-center justify-center max-w-lg mx-auto py-12 text-center">
+                <div class="p-4 bg-slate-800 rounded-3xl text-violet-400 mb-6 border border-slate-700">
+                    <i class="fa-solid fa-network-wired text-5xl"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-white mb-2">No Active Account Selected</h3>
+                <p class="text-slate-400 mb-6">Explore connected users, inspect automated email metrics in real-time, or update RAG/LLM backend credentials across platforms.</p>
+                <button onclick="openAccountSelector()" class="bg-violet-600 hover:bg-violet-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg shadow-violet-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]">
+                    Select Account to Manage
+                </button>
+            </div>
+
+            <!-- SELECTED ACCOUNT DASHBOARD -->
+            <div id="active-workspace" class="hidden flex-grow flex flex-col gap-8">
+                <!-- SEGMENT BUTTONS -->
+                <div class="flex border-b border-slate-700">
+                    <button onclick="switchTab('overview')" id="tab-overview" class="py-3 px-6 font-bold text-sm tracking-wide border-b-2 border-violet-500 text-violet-400 flex items-center gap-2 transition-all">
+                        <i class="fa-solid fa-chart-pie"></i> Overview & Metrics
+                    </button>
+                    <button onclick="switchTab('settings')" id="tab-settings" class="py-3 px-6 font-semibold text-sm tracking-wide border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition-all">
+                        <i class="fa-solid fa-sliders"></i> Configuration & Google Add-On Settings
+                    </button>
+                </div>
+
+                <!-- OVERVIEW TAB -->
+                <div id="pane-overview" class="space-y-8 animate-fadeIn">
+                    <!-- Stat Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 relative overflow-hidden group">
+                            <div class="absolute -right-4 -bottom-4 text-slate-700/20 text-6xl font-black group-hover:scale-110 transition-transform"><i class="fa-solid fa-envelope"></i></div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Processed Emails</p>
+                            <h4 id="stat-emails" class="text-3xl font-black text-white">0</h4>
+                            <p class="text-xs text-indigo-400 mt-2 font-medium">Logged in SQLite</p>
+                        </div>
+                        <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 relative overflow-hidden group">
+                            <div class="absolute -right-4 -bottom-4 text-slate-700/20 text-6xl font-black group-hover:scale-110 transition-transform"><i class="fa-solid fa-paperclip"></i></div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Processed Attachments</p>
+                            <h4 id="stat-attachments" class="text-3xl font-black text-white">0</h4>
+                            <p class="text-xs text-violet-400 mt-2 font-medium">Extracted & Vectorized</p>
+                        </div>
+                        <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 relative overflow-hidden group">
+                            <div class="absolute -right-4 -bottom-4 text-slate-700/20 text-6xl font-black group-hover:scale-110 transition-transform"><i class="fa-solid fa-comments"></i></div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Total Threads</p>
+                            <h4 id="stat-threads" class="text-3xl font-black text-white">0</h4>
+                            <p class="text-xs text-sky-400 mt-2 font-medium">Unique Email Threads</p>
+                        </div>
+                        <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 relative overflow-hidden group">
+                            <div class="absolute -right-4 -bottom-4 text-slate-700/20 text-6xl font-black group-hover:scale-110 transition-transform"><i class="fa-solid fa-satellite-dish"></i></div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">IMAP Monitor</p>
+                            <h4 id="stat-imap" class="text-xl font-black text-white flex items-center gap-1.5">
+                                <span id="stat-imap-status" class="bg-slate-700 text-slate-300 text-xs px-2 py-0.5 rounded-full">Inactive</span>
+                            </h4>
+                            <p id="stat-last-active" class="text-xs text-slate-400 mt-2 truncate">Last Active: Never</p>
+                        </div>
+                    </div>
+
+                    <!-- Connection details -->
+                    <div class="bg-slate-800 rounded-2xl border border-slate-700 p-6">
+                        <h4 class="text-lg font-bold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-database text-violet-400"></i> Account Properties</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center p-3.5 bg-slate-900/50 rounded-xl border border-slate-700/55">
+                                    <span class="text-slate-400 text-sm">Account ID (Email)</span>
+                                    <span id="prop-user-id" class="text-white font-mono text-sm font-semibold">unknown</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3.5 bg-slate-900/50 rounded-xl border border-slate-700/55">
+                                    <span class="text-slate-400 text-sm">IMAP Target Email</span>
+                                    <span id="prop-imap-email" class="text-white text-sm font-semibold">-</span>
+                                </div>
+                            </div>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center p-3.5 bg-slate-900/50 rounded-xl border border-slate-700/55">
+                                    <span class="text-slate-400 text-sm">IMAP Server Host</span>
+                                    <span id="prop-imap-host" class="text-white text-sm font-semibold">-</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3.5 bg-slate-900/50 rounded-xl border border-slate-700/55">
+                                    <span class="text-slate-400 text-sm">Last Synced Timestamp</span>
+                                    <span id="prop-last-check" class="text-white text-sm font-mono font-semibold">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SETTINGS TAB -->
+                <div id="pane-settings" class="hidden animate-fadeIn">
+                    <form id="settings-form" class="space-y-8">
+                        <!-- Top Floating save indicator -->
+                        <div class="bg-slate-800 border border-slate-700 p-4 rounded-xl flex items-center justify-between shadow-md mb-2">
+                            <div>
+                                <h3 class="font-bold text-white">Save Changes</h3>
+                                <p class="text-xs text-slate-400">These plain-text settings populate instantly next login / add-on requests</p>
+                            </div>
+                            <button type="button" onclick="saveSettings()" class="bg-violet-600 hover:bg-violet-700 text-white font-bold py-2.5 px-6 rounded-lg shadow-lg shadow-violet-600/10 flex items-center gap-2 transition-all">
+                                <i class="fa-solid fa-floppy-disk"></i> Save Settings
+                            </button>
+                        </div>
+
+                        <!-- Grid representing settings sections -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                            
+                            <!-- Profile & Configuration section removed per admin request -->
+
+                            <!-- 2. IMAP CONNECTION SETTINGS -->
+                            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 space-y-6">
+                                <h3 class="text-lg font-bold text-white border-b border-slate-700 pb-3 flex items-center justify-between">
+                                    <span class="flex items-center gap-2">
+                                        <span class="text-sky-400 text-lg flex items-center justify-center p-1.5 bg-sky-400/10 rounded-lg border border-sky-400/20">
+                                            <i class="fa-solid fa-server"></i>
+                                        </span>
+                                        Background IMAP Monitor Target
+                                    </span>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="run_imap_server" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-violet-600"></div>
+                                    </label>
+                                </h3>
+
+                                <div id="imap-config-fields" class="space-y-4">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">IMAP Email Account</label>
+                                        <input type="email" id="imap_email" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-violet-500" placeholder="email@gmail.com">
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Gmail App Password</label>
+                                        <div class="relative">
+                                            <input type="password" id="imap_app_password" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 pr-10 w-full text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-violet-500" placeholder="16-character google app password">
+                                            <button type="button" onclick="togglePassword('imap_app_password')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300">
+                                                <i class="fa-solid fa-eye" id="imap_app_password-eye"></i>
+                                            </button>
+                                        </div>
+                                        <p class="text-slate-500 text-[11px] mt-1">If enabled, the background monitor continuously fetches and auto-labels emails for this account</p>
+                                    </div>
+
+                                    <div class="grid grid-cols-3 gap-4">
+                                        <div class="col-span-2">
+                                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">IMAP Server Host</label>
+                                            <input type="text" id="imap_host" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 focus:outline-none focus:border-violet-500" value="imap.gmail.com">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">SSL Port</label>
+                                            <input type="number" id="imap_port" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 focus:outline-none focus:border-violet-500" value="993">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 3. AI LANGUAGE MODEL (LLM) -->
+                            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 space-y-6">
+                                <h3 class="text-lg font-bold text-white border-b border-slate-700 pb-3 flex items-center gap-2">
+                                    <span class="text-violet-400 text-lg flex items-center justify-center p-1.5 bg-violet-400/10 rounded-lg border border-violet-400/20">
+                                        <i class="fa-solid fa-robot"></i>
+                                    </span>
+                                    AI Language Model (LLM)
+                                </h3>
+
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">LLM Provider</label>
+                                        <select id="llm_provider" onchange="adjustLLMFields()" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 focus:outline-none focus:border-violet-500">
+                                            <option value="" disabled selected>Select a provider…</option>
+                                            <optgroup label="Self-hosted">
+                                                <option value="ollama">Ollama (local or self-hosted)</option>
+                                            </optgroup>
+                                            <optgroup label="Cloud APIs">
+                                                <option value="openai">OpenAI</option>
+                                                <option value="anthropic">Anthropic Claude</option>
+                                                <option value="groq">Groq</option>
+                                            </optgroup>
+                                        </select>
+                                        <p id="llm_provider_hint" class="text-[11px] text-slate-500 mt-1.5">Pick a model from the list, press <b>Fetch</b> to list every model your key can use, or tick manual entry to type any name.</p>
+                                    </div>
+
+                                    <div id="group-llm-cloud" class="hidden space-y-4">
+                                        <div>
+                                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">LLM API Key</label>
+                                            <div class="relative">
+                                                <input type="password" id="llm_api_key" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 pr-10 w-full text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-violet-500">
+                                                <button type="button" onclick="togglePassword('llm_api_key')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300">
+                                                    <i class="fa-solid fa-eye" id="llm_api_key-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div id="group-llm-ollama" class="hidden space-y-4">
+                                        <div>
+                                            <label id="llm_base_url_label" class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Ollama Connection URL</label>
+                                            <input type="text" id="llm_base_url" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 placeholder-slate-600 focus:outline-none" value="http://localhost:11434">
+                                        </div>
+                                        <div id="llm_ollama_token_row">
+                                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Ollama Bearer Token (optional)</label>
+                                            <input type="password" id="llm_ollama_api_key" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 placeholder-slate-600 focus:outline-none">
+                                        </div>
+                                    </div>
+
+                                    <div id="group-llm-model-wrapper" class="hidden space-y-3">
+                                        <div class="flex items-end gap-3">
+                                            <div class="flex-grow">
+                                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">LLM Model Name</label>
+                                                <select id="llm_model_select" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 focus:outline-none focus:border-violet-500">
+                                                    <option value="">Fetch API Models first...</option>
+                                                </select>
+                                                <!-- Text fallback for manual entries -->
+                                                <input type="text" id="llm_model_text" class="hidden bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 focus:outline-none focus:border-violet-500" placeholder="Model name (e.g. llama3.3)">
+                                            </div>
+                                            <button type="button" onclick="fetchLiveModels('llm')" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 px-4 rounded-lg flex items-center justify-center gap-1.5 text-sm transition-all h-[42px] shrink-0 border border-slate-600">
+                                                <i class="fa-solid fa-arrows-rotate"></i> Fetch
+                                            </button>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <input type="checkbox" id="llm_model_fallback_chk" class="rounded text-violet-600 bg-slate-900 border-slate-700 focus:ring-0 focus:ring-offset-0" onchange="toggleModelTextMode('llm')">
+                                            <label for="llm_model_fallback_chk" class="text-xs text-slate-400 select-none">Manual Model Entry Mode (text input)</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 4. EMBEDDING ENGINE -->
+                            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 space-y-6">
+                                <h3 class="text-lg font-bold text-white border-b border-slate-700 pb-3 flex items-center gap-2">
+                                    <span class="text-violet-400 text-lg flex items-center justify-center p-1.5 bg-violet-400/10 rounded-lg border border-violet-400/20">
+                                        <i class="fa-solid fa-shapes"></i>
+                                    </span>
+                                    Embedding Engine
+                                </h3>
+
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Embedding Provider</label>
+                                        <select id="embedding_provider" onchange="adjustEmbeddingFields()" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 focus:outline-none focus:border-violet-500">
+                                            <option value="" disabled selected>Select a provider…</option>
+                                            <optgroup label="Self-hosted">
+                                                <option value="ollama">Ollama (local or self-hosted)</option>
+                                            </optgroup>
+                                            <optgroup label="Cloud APIs">
+                                                <option value="openai">OpenAI</option>
+                                            </optgroup>
+                                        </select>
+                                        <p class="text-[11px] text-amber-400/90 mt-1.5"><i class="fa-solid fa-triangle-exclamation"></i> Changing the embedding provider or model makes this mailbox's stored vectors unusable (sizes differ, e.g. 1536-d vs 768-d). Reprocess the mailbox after switching.</p>
+                                    </div>
+
+                                    <div id="group-emb-cloud" class="hidden space-y-4">
+                                        <div>
+                                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Embedding Engine API Key</label>
+                                            <div class="relative">
+                                                <input type="password" id="embedding_api_key" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 pr-10 w-full text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-violet-500">
+                                                <button type="button" onclick="togglePassword('embedding_api_key')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300">
+                                                    <i class="fa-solid fa-eye" id="embedding_api_key-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div id="group-emb-ollama" class="hidden space-y-4">
+                                        <div>
+                                            <label id="embedding_base_url_label" class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Ollama Connection URL</label>
+                                            <input type="text" id="embedding_base_url" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 placeholder-slate-600 focus:outline-none" value="http://localhost:11434">
+                                        </div>
+                                        <div id="embedding_ollama_token_row">
+                                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Ollama Bearer Token (optional)</label>
+                                            <input type="password" id="embedding_ollama_api_key" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 placeholder-slate-600 focus:outline-none">
+                                        </div>
+                                    </div>
+
+                                    <div id="group-emb-model-wrapper" class="hidden space-y-3">
+                                        <div class="flex items-end gap-3">
+                                            <div class="flex-grow">
+                                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Embedding Model Name</label>
+                                                <select id="embedding_model_select" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 focus:outline-none focus:border-violet-500">
+                                                    <option value="">Fetch API Models first...</option>
+                                                </select>
+                                                <!-- Text fallback for manual entries -->
+                                                <input type="text" id="embedding_model_text" class="hidden bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 focus:outline-none focus:border-violet-500" placeholder="Model name (e.g. nomic-embed-text)">
+                                            </div>
+                                            <button type="button" onclick="fetchLiveModels('embedding')" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 px-4 rounded-lg flex items-center justify-center gap-1.5 text-sm transition-all h-[42px] shrink-0 border border-slate-600">
+                                                <i class="fa-solid fa-arrows-rotate"></i> Fetch
+                                            </button>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <input type="checkbox" id="embedding_model_fallback_chk" class="rounded text-violet-600 bg-slate-900 border-slate-700 focus:ring-0 focus:ring-offset-0" onchange="toggleModelTextMode('embedding')">
+                                            <label for="embedding_model_fallback_chk" class="text-xs text-slate-400 select-none">Manual Model Entry Mode (text input)</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 5. VECTOR DATABASE -->
+                            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 space-y-6 lg:col-span-2">
+                                <h3 class="text-lg font-bold text-white border-b border-slate-700 pb-3 flex items-center gap-2">
+                                    <span class="text-violet-400 text-lg flex items-center justify-center p-1.5 bg-violet-400/10 rounded-lg border border-violet-400/20">
+                                        <i class="fa-solid fa-database"></i>
+                                    </span>
+                                    Vector Datastore (ChromaDB / Pinecone / Weaviate)
+                                </h3>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Vector DB Provider</label>
+                                            <select id="vector_provider" onchange="adjustVectorFields()" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 focus:outline-none focus:border-violet-500">
+                                                <option value="manotr" selected>✨ Manotr Vector DB (Default Cloud hosting)</option>
+                                                <option value="local">📁 Local ChromaDB (On Agent server)</option>
+                                                <option value="pinecone">🌲 Pinecone (Cloud Indexed)</option>
+                                                <option value="weaviate">🧬 Weaviate</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div id="group-vector-url">
+                                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Vector Datastore URL</label>
+                                            <input type="text" id="vector_url" list="vector_url_options" autocomplete="off" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 w-full text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-violet-500" placeholder="https://example-index.pinecone.io">
+                                            <datalist id="vector_url_options"></datalist>
+                                            <p id="vector_url_hint" class="text-[11px] text-slate-500 mt-1.5"></p>
+                                        </div>
+
+                                        <div id="group-vector-test">
+                                            <button type="button" onclick="testVectorProvider()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 px-4 rounded-lg flex items-center justify-center gap-1.5 text-sm transition-all h-[42px] border border-slate-600">
+                                                <i class="fa-solid fa-plug-circle-check"></i> Test connection / fetch indexes
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-4 justify-between h-full flex flex-col">
+                                        <div id="group-vector-key">
+                                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Vector Database API Key</label>
+                                            <div class="relative">
+                                                <input type="password" id="vector_api_key" class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 pr-10 w-full text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-violet-500">
+                                                <button type="button" onclick="togglePassword('vector_api_key')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300">
+                                                    <i class="fa-solid fa-eye" id="vector_api_key-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="bg-slate-900/60 p-4 border border-slate-700/50 rounded-xl text-xs text-slate-400">
+                                            <p class="flex gap-2"><i class="fa-solid fa-info-circle text-violet-400 text-sm mt-0.5"></i> Selecting <b>Local</b> utilizes user-isolated server directory <code class="font-mono text-violet-300 bg-slate-950 px-1 py-0.5 rounded text-[10px]">data/{user_id}/vector_db/</code> directly via Chroma client core natively without auth.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- bottom large full action -->
+                        <div class="pt-6 flex justify-end gap-4 border-t border-slate-800">
+                            <button type="button" onclick="saveSettings()" class="bg-violet-600 hover:bg-violet-700 active:scale-[0.98] text-white font-extrabold px-10 py-3.5 rounded-xl shadow-lg shadow-violet-600/20 text-md tracking-wider flex items-center gap-2.5 transition-all">
+                                <i class="fa-solid fa-floppy-disk"></i> SAVE ACCOUNT SETTINGS
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL BOX: ACCOUNT SELECTION POPUP -->
+    <div id="account-selector-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <!-- Dialog Container -->
+        <div id="account-dialog" class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col p-6 shadow-2xl animate-zoomIn">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between border-b border-slate-700 pb-4 mb-4">
+                <div>
+                    <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-users text-violet-400"></i> Select Email Account
+                    </h3>
+                    <p class="text-slate-400 text-xs mt-1">Select an existing connected mailbox, or link a new mailbox server account below</p>
+                </div>
+                <button onclick="closeAccountSelector()" id="close-modal-btn" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-700 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Loader -->
+            <div id="account-loader" class="hidden py-12 flex flex-col items-center justify-center gap-3">
+                <i class="fa-solid fa-circle-notch text-violet-500 text-4xl animate-spin"></i>
+                <p class="text-slate-400 text-sm font-semibold">Reading SQLite and files metadata...</p>
+            </div>
+
+            <!-- Account search -->
+            <div class="flex gap-2 mb-3">
+                <div class="relative flex-grow">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+                    <input type="search" id="account-search" oninput="renderAccountsList()" autocomplete="off"
+                        placeholder="Search accounts by email"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-violet-500">
+                </div>
+                <select id="account-status-filter" onchange="renderAccountsList()"
+                    class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-sm text-slate-100 focus:outline-none focus:border-violet-500">
+                    <option value="all">All</option>
+                    <option value="active">Active</option>
+                    <option value="deactivated">Deactivated</option>
+                </select>
+            </div>
+            <p id="account-count" class="text-xs text-slate-500 mb-2"></p>
+
+            <!-- Account List Content -->
+            <div id="account-list-content" class="flex-grow overflow-y-auto space-y-3 pr-1">
+                <!-- Javascript populates -->
+            </div>
+
+            <!-- Create New User Form footer -->
+            <div class="border-t border-slate-700 pt-5 mt-4">
+                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Create New Mailbox Account</label>
+                <div class="flex gap-2">
+                    <input type="email" id="new_user_email" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-violet-500 flex-grow" placeholder="user@example.com">
+                    <button onclick="createAccount()" class="bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold px-4 py-2 rounded-lg flex items-center gap-1.5 shrink-0 transition">
+                        <i class="fa-solid fa-plus font-bold"></i> Add Account
+                    </button>
+                </div>
+                <p id="new-user-error" class="hidden text-rose-400 text-xs mt-1.5 font-medium"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL BOX: DELETE ACCOUNT CONFIRMATION -->
+    <div id="delete-user-modal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4" style="z-index:80" onclick="if (event.target === this) closeDeleteUser()">
+        <div class="bg-slate-800 border border-rose-500/40 rounded-xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col p-6">
+            <h2 class="text-lg font-semibold text-rose-300 mb-1"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Delete account permanently</h2>
+            <p class="text-sm text-slate-300 mb-4">Every record and folder this server holds for <b id="delete-user-email" class="font-mono text-white break-all"></b> will be removed. This cannot be undone.</p>
+            <div id="delete-user-preview" class="flex-grow overflow-y-auto bg-slate-900 border border-slate-700 rounded-lg p-3 text-xs text-slate-300 mb-4 min-h-[6rem]"></div>
+            <label for="delete-user-confirm" class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Type the email address to confirm</label>
+            <input type="text" id="delete-user-confirm" autocomplete="off" spellcheck="false" oninput="updateDeleteButton()"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 font-mono focus:outline-none focus:border-rose-500 mb-4">
+            <p id="delete-user-error" class="hidden text-xs text-rose-300 mb-3"></p>
+            <div class="flex gap-2">
+                <button onclick="closeDeleteUser()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-100 py-2 px-4 rounded-lg text-sm font-semibold transition-all">Cancel</button>
+                <button id="delete-user-btn" onclick="confirmDeleteUser()" disabled
+                    class="flex-1 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white py-2 px-4 rounded-lg text-sm font-bold transition-all">
+                    <i class="fa-solid fa-trash-can mr-1"></i> Delete everything
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Client-side logic script -->
+    <script>
+        // API Base URL (always empty as we are serving on the same origin server)
+        const API_BASE = '';
+        
+        // Static fallbacks for curation list (matches Code.gs definitions)
+        // Provider lists come from GET /api/admin/provider-catalog
+        // (agent/services/provider_catalog.py). These small lists are only used
+        // if that request fails.
+        let OB_STATIC_LLM = {
+            openai: ["gpt-5", "gpt-5-mini", "gpt-4.1", "gpt-4o-mini"],
+            anthropic: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
+            groq: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+            ollama: ["llama3.3", "llama3.1", "qwen3", "gemma3"]
+        };
+        let OB_STATIC_EMB = {
+            openai: ["text-embedding-3-small", "text-embedding-3-large", "text-embedding-ada-002"],
+            ollama: ["nomic-embed-text", "mxbai-embed-large", "bge-m3", "all-minilm"]
+        };
+        let OB_MODEL_LABEL = {};      // "embedding:openai:text-embedding-3-small" -> "text-embedding-3-small · 1536-d"
+        let OB_PROVIDERS = { llm: {}, embedding: {}, vector: {} };
+        let OB_CATALOG_LOADED = false;
+
+        // LLM and embedding dropdowns list only Self-hosted and Cloud APIs;
+        // the built-in Manotr service is not offered as a choice.
+        const PICKABLE_GROUPS = ['Self-hosted', 'Cloud APIs'];
+        function pickableProviders(list) {
+            return list
+                .filter(p => p.kind !== 'inbuilt' && PICKABLE_GROUPS.includes(p.group))
+                .sort((a, b) => PICKABLE_GROUPS.indexOf(a.group) - PICKABLE_GROUPS.indexOf(b.group));
+        }
+
+        function fillProviderSelect(selectId, providers, labelFn, placeholder) {
+            const sel = document.getElementById(selectId);
+            const keep = sel.value;
+            sel.innerHTML = '';
+            if (placeholder) {
+                const ph = document.createElement('option');
+                ph.value = '';
+                ph.disabled = true;
+                ph.textContent = placeholder;
+                sel.appendChild(ph);
+            }
+            const groups = {};
+            providers.forEach(p => {
+                const g = p.group || 'Providers';
+                if (!groups[g]) {
+                    groups[g] = document.createElement('optgroup');
+                    groups[g].label = g;
+                    sel.appendChild(groups[g]);
+                }
+                const o = document.createElement('option');
+                o.value = p.id;
+                o.textContent = labelFn(p);
+                if (p.supported === false || p.available === false) o.disabled = true;
+                groups[g].appendChild(o);
+            });
+            sel.value = keep || '';
+        }
+
+        async function ensureProviderCatalog() {
+            if (OB_CATALOG_LOADED) return;
+            try {
+                const res = await adminFetch(`${API_BASE}/api/admin/provider-catalog`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) return;
+                const cat = await res.json();
+                OB_STATIC_LLM = {}; OB_STATIC_EMB = {}; OB_MODEL_LABEL = {};
+                cat.llm.forEach(p => {
+                    OB_PROVIDERS.llm[p.id] = p;
+                    OB_STATIC_LLM[p.id] = p.models || [];
+                });
+                cat.embedding.forEach(p => {
+                    OB_PROVIDERS.embedding[p.id] = p;
+                    OB_STATIC_EMB[p.id] = (p.models || []).map(m => {
+                        OB_MODEL_LABEL[`embedding:${p.id}:${m.id}`] = m.dims ? `${m.id} · ${m.dims}-d` : m.id;
+                        return m.id;
+                    });
+                });
+                cat.vector.forEach(p => { OB_PROVIDERS.vector[p.id] = p; });
+                fillProviderSelect('llm_provider', pickableProviders(cat.llm), p => p.label,
+                    'Select a provider…');
+                fillProviderSelect('embedding_provider', pickableProviders(cat.embedding),
+                    p => p.available === false ? `${p.label} (needs pip install ${p.requires_package})` : p.label,
+                    'Select a provider…');
+                fillProviderSelect('vector_provider',
+                    cat.vector.map(p => ({ ...p, group: p.supported ? 'Supported' : 'Not supported yet' })),
+                    p => p.label);
+                OB_CATALOG_LOADED = true;
+            } catch (e) {
+                console.warn('Provider catalog unavailable, using built-in lists', e);
+            }
+        }
+
+        function fillModelOptions(type, provider) {
+            const selectEl = document.getElementById(`${type}_model_select`);
+            selectEl.innerHTML = '';
+            const list = (type === 'llm' ? OB_STATIC_LLM : OB_STATIC_EMB)[provider] || [];
+            list.forEach(m => {
+                const o = document.createElement('option');
+                o.value = m;
+                o.textContent = OB_MODEL_LABEL[`${type}:${provider}:${m}`] || m;
+                selectEl.appendChild(o);
+            });
+            if (!list.length) {
+                const o = document.createElement('option');
+                o.value = '';
+                o.textContent = 'Press Fetch to list models, or use manual entry';
+                selectEl.appendChild(o);
+            }
+            return list;
+        }
+
+        // Shows the key / URL fields a provider needs. type is 'llm' or 'embedding'.
+        function adjustProviderFields(type) {
+            const prefix = type === 'llm' ? 'llm' : 'emb';
+            const provider = document.getElementById(`${type}_provider`).value;
+            const entry = OB_PROVIDERS[type][provider];
+            const cloudGrp = document.getElementById(`group-${prefix}-cloud`);
+            const urlGrp = document.getElementById(`group-${prefix}-ollama`);
+            const modelWrapper = document.getElementById(`group-${prefix}-model-wrapper`);
+            const urlInput = document.getElementById(`${type}_base_url`);
+            const urlLabel = document.getElementById(`${type}_base_url_label`);
+            const tokenRow = document.getElementById(`${type}_ollama_token_row`);
+            const OLLAMA_DEFAULT = 'http://localhost:11434';
+
+            cloudGrp.classList.add('hidden');
+            urlGrp.classList.add('hidden');
+            modelWrapper.classList.add('hidden');
+            if (!provider || provider === 'manotr') return;
+            modelWrapper.classList.remove('hidden');
+
+            const kind = entry ? entry.kind : (provider === 'ollama' ? 'ollama' : 'openai');
+            if (kind === 'ollama') {
+                urlGrp.classList.remove('hidden');
+                tokenRow.classList.remove('hidden');
+                urlLabel.textContent = 'Ollama Connection URL';
+                urlInput.placeholder = OLLAMA_DEFAULT;
+                if (!urlInput.value) urlInput.value = OLLAMA_DEFAULT;
+            } else if (kind !== 'local') {
+                cloudGrp.classList.remove('hidden');
+                document.getElementById(`${type}_api_key`).placeholder =
+                    entry && entry.key_hint ? entry.key_hint : 'API key';
+                if (entry && entry.needs_base_url) {
+                    urlGrp.classList.remove('hidden');
+                    tokenRow.classList.add('hidden');
+                    urlLabel.textContent = 'Server Base URL (OpenAI-compatible, ends in /v1)';
+                    urlInput.placeholder = 'http://your-server:8000/v1';
+                    if (urlInput.value === OLLAMA_DEFAULT) urlInput.value = '';
+                }
+            }
+            fillModelOptions(type, provider);
+        }
+
+        // App States
+        let token = localStorage.getItem('omb_admin_token') || '';
+        let activeUser = localStorage.getItem('omb_admin_active_user') || '';
+        let tab = 'overview';
+        let currentSettings = {};
+
+        // On Load initialization
+        window.addEventListener('DOMContentLoaded', () => {
+            // The server decides whether the token is still good: the first
+            // admin request sends us back to the login screen if it is not.
+            if (token) {
+                showDashboard();
+            } else {
+                showLogin();
+            }
+        });
+
+        // Toast Messages
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bg = 'bg-slate-800 border-slate-700 text-slate-100';
+            let icon = '<i class="fa-solid fa-info-circle text-sky-400"></i>';
+            if (type === 'success') {
+                bg = 'bg-emerald-950 border-emerald-800 text-emerald-100';
+                icon = '<i class="fa-solid fa-circle-check text-emerald-400"></i>';
+            } else if (type === 'error') {
+                bg = 'bg-rose-950 border-rose-900 text-rose-100';
+                icon = '<i class="fa-solid fa-triangle-exclamation text-rose-400"></i>';
+            } else if (type === 'warning') {
+                bg = 'bg-amber-950 border-amber-900 text-amber-100';
+                icon = '<i class="fa-solid fa-triangle-exclamation text-amber-400"></i>';
+            }
+            
+            toast.className = `${bg} p-4 rounded-xl border flex items-center gap-3 shadow-2xl min-w-[300px] max-w-sm border-l-4 transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <div class="text-lg">${icon}</div>
+                <div class="text-sm font-semibold flex-grow">${message}</div>
+                <button class="text-slate-400 hover:text-white" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Trigger animation
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+            
+            // Auto remove
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-1');
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+
+        // Toggle secure passwords visibility
+        function togglePassword(id) {
+            const input = document.getElementById(id);
+            const icon = document.getElementById(`${id}-eye`);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        // Screens Switches
+        function showLogin() {
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('admin-interface').classList.add('hidden');
+        }
+
+        function showDashboard() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('admin-interface').classList.remove('hidden');
+            
+            if (activeUser) {
+                document.getElementById('active-user-badge').classList.remove('hidden');
+                document.getElementById('active-user-name').innerText = activeUser;
+                document.getElementById('empty-workspace-state').classList.add('hidden');
+                document.getElementById('active-workspace').classList.remove('hidden');
+                loadUserData(activeUser);
+            } else {
+                document.getElementById('active-user-badge').classList.add('hidden');
+                document.getElementById('empty-workspace-state').classList.remove('hidden');
+                document.getElementById('active-workspace').classList.add('hidden');
+                openAccountSelector(false); // Force modal open on welcome state if no user active
+            }
+        }
+
+        // Authentication form handler
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errBox = document.getElementById('login-error');
+            
+            errBox.classList.add('hidden');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/admin/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                if (response.ok && data.success) {
+                    token = data.token;
+                    localStorage.setItem('omb_admin_token', token);
+                    showToast('Admin access granted', 'success');
+                    showDashboard();
+                } else {
+                    errBox.classList.remove('hidden');
+                    document.getElementById('login-error-text').innerText = data.detail || 'Wrong username or password';
+                }
+            } catch (err) {
+                errBox.classList.remove('hidden');
+                document.getElementById('login-error-text').innerText = 'Network error reaching backend service';
+            }
+        });
+
+        // Every /api/admin call goes through here: it carries the admin token,
+        // and a 401 (token expired, or the server was restarted) returns to login.
+        async function adminFetch(url, options = {}) {
+            const res = await fetch(url, {
+                ...options,
+                headers: { ...(options.headers || {}), 'Authorization': `Bearer ${token}` }
+            });
+            if (res.status === 401 && token) {
+                token = '';
+                localStorage.removeItem('omb_admin_token');
+                showLogin();
+                showToast('Your admin session has ended. Sign in again.', 'error');
+            }
+            return res;
+        }
+
+        // Add-on pairing key
+        function renderPairingKey(data) {
+            const fromEnv = data.source === 'env';
+            document.getElementById('pairing-key-value').innerText = fromEnv ? 'Set in .env' : data.key;
+            document.getElementById('pairing-key-regen').classList.toggle('hidden', fromEnv);
+            document.getElementById('pairing-key-note').innerText = fromEnv
+                ? 'This server uses PAIRING_PASSWORD from its .env file instead of a generated key.'
+                : 'Generating a new key does not disconnect add-ons that are already paired.';
+        }
+
+        async function openPairingKey() {
+            document.getElementById('pairing-key-value').innerText = '…';
+            document.getElementById('pairing-key-modal').classList.remove('hidden');
+            try {
+                const res = await adminFetch(`${API_BASE}/api/admin/pairing-key`);
+                if (res.ok) renderPairingKey(await res.json());
+                else if (res.status !== 401) showToast('Could not load the pairing key', 'error');
+            } catch (err) {
+                showToast('Network error reaching backend service', 'error');
+            }
+        }
+
+        function closePairingKey() {
+            document.getElementById('pairing-key-modal').classList.add('hidden');
+            document.getElementById('pairing-key-value').innerText = '…';
+        }
+
+        async function regeneratePairingKey() {
+            if (!confirm('Generate a new pairing key? The current one stops working for new approvals.')) return;
+            try {
+                const res = await adminFetch(`${API_BASE}/api/admin/pairing-key/regenerate`, { method: 'POST' });
+                if (res.ok) {
+                    renderPairingKey(await res.json());
+                    showToast('New pairing key generated', 'success');
+                } else if (res.status !== 401) {
+                    showToast('Could not generate a new key', 'error');
+                }
+            } catch (err) {
+                showToast('Network error reaching backend service', 'error');
+            }
+        }
+
+        // Agent users (sign-ups in the agent app and their mapped mailboxes)
+        let agentUsersData = null;
+
+        function escapeHtml(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        function fmtDate(iso) {
+            if (!iso) return '<span class="text-slate-500">Never</span>';
+            const d = new Date(iso);
+            return isNaN(d) ? escapeHtml(iso) : escapeHtml(d.toLocaleString());
+        }
+
+        const PROVIDER_STYLE = {
+            google: 'bg-sky-500/10 text-sky-300 border-sky-500/20',
+            zoho:   'bg-amber-500/10 text-amber-300 border-amber-500/20',
+            imap:   'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
+        };
+
+        function openAgentUsers() {
+            document.getElementById('agent-users-modal').classList.remove('hidden');
+            loadAgentUsers();
+        }
+
+        function closeAgentUsers() {
+            document.getElementById('agent-users-modal').classList.add('hidden');
+        }
+
+        async function loadAgentUsers() {
+            document.getElementById('agent-users-body').innerHTML =
+                '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400"><i class="fa-solid fa-spinner animate-spin mr-2"></i>Loading…</td></tr>';
+            try {
+                const res = await adminFetch(`${API_BASE}/api/admin/agent-users`);
+                if (!res.ok) {
+                    if (res.status !== 401) showToast('Could not load agent users', 'error');
+                    return;
+                }
+                agentUsersData = await res.json();
+                renderAgentUsers();
+            } catch (err) {
+                showToast('Network error reaching backend service', 'error');
+            }
+        }
+
+        function renderAgentUsers() {
+            const data = agentUsersData;
+            if (!data) return;
+            const t = data.totals || {};
+            const tile = (label, value) =>
+                `<div class="bg-slate-900 border border-slate-700 rounded-lg p-3"><p class="text-xs text-slate-400">${label}</p><p class="text-2xl font-black text-white">${value ?? 0}</p></div>`;
+            document.getElementById('agent-users-totals').innerHTML =
+                tile('Agent users', t.users) + tile('Mapped mailboxes', t.mailboxes) +
+                tile('Unique emails', t.unique_emails) + tile('Users with no mailbox', t.users_without_mailbox);
+
+            const body = document.getElementById('agent-users-body');
+            if (!data.available) {
+                body.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">The agent app database was not found. Nobody has signed up in the agent app yet.</td></tr>';
+                return;
+            }
+            const q = document.getElementById('agent-users-filter').value.trim().toLowerCase();
+            const rows = data.users.filter(u => !q ||
+                u.username.toLowerCase().includes(q) ||
+                u.mailboxes.some(m => m.email.toLowerCase().includes(q)));
+            if (!rows.length) {
+                body.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">${q ? 'No users match this filter.' : 'No agent users yet.'}</td></tr>`;
+                return;
+            }
+            body.innerHTML = rows.map(u => {
+                const boxes = u.mailboxes.length
+                    ? u.mailboxes.map(m => `
+                        <div class="flex items-center gap-2 py-0.5">
+                            <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded border ${PROVIDER_STYLE[m.provider] || 'bg-slate-700 text-slate-300 border-slate-600'}">${escapeHtml(m.provider)}</span>
+                            <span class="text-slate-100 break-all">${escapeHtml(m.email)}</span>
+                        </div>`).join('')
+                    : '<span class="text-slate-500 italic">No mailbox connected</span>';
+                return `<tr class="align-top hover:bg-slate-700/30">
+                    <td class="px-4 py-3"><div class="text-white font-semibold">${escapeHtml(u.username)}</div><div class="text-xs text-slate-500">#${u.id} · ${u.mailboxes.length} mailbox${u.mailboxes.length === 1 ? '' : 'es'}</div></td>
+                    <td class="px-4 py-3">${boxes}</td>
+                    <td class="px-4 py-3 text-slate-300 whitespace-nowrap">${fmtDate(u.created_at)}</td>
+                    <td class="px-4 py-3 text-slate-300 whitespace-nowrap">${fmtDate(u.last_login_at)}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        // Admin password
+        function openChangePassword() {
+            document.getElementById('password-form').reset();
+            document.getElementById('pw-error').classList.add('hidden');
+            document.getElementById('password-modal').classList.remove('hidden');
+        }
+
+        function closeChangePassword() {
+            document.getElementById('password-form').reset();
+            document.getElementById('password-modal').classList.add('hidden');
+        }
+
+        document.getElementById('password-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const err = document.getElementById('pw-error');
+            err.classList.add('hidden');
+            const next = document.getElementById('pw-new').value;
+            if (next !== document.getElementById('pw-confirm').value) {
+                err.innerText = 'The new passwords do not match.';
+                err.classList.remove('hidden');
+                return;
+            }
+            try {
+                const res = await adminFetch(`${API_BASE}/api/admin/password`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ current_password: document.getElementById('pw-current').value, new_password: next })
+                });
+                if (res.ok) {
+                    closeChangePassword();
+                    showToast('Password changed. Other sessions were signed out.', 'success');
+                } else if (res.status !== 401) {
+                    const data = await res.json().catch(() => ({}));
+                    err.innerText = typeof data.detail === 'string' ? data.detail : 'Could not change the password';
+                    err.classList.remove('hidden');
+                }
+            } catch (ex) {
+                err.innerText = 'Network error reaching backend service';
+                err.classList.remove('hidden');
+            }
+        });
+
+        // Logout
+        function handleLogout() {
+            if (token) adminFetch(`${API_BASE}/api/admin/logout`, { method: 'POST' }).catch(() => {});
+            token = '';
+            activeUser = '';
+            localStorage.removeItem('omb_admin_token');
+            localStorage.removeItem('omb_admin_active_user');
+            document.getElementById('login-form').reset();
+            showLogin();
+        }
+
+        // Tab selection
+        function switchTab(target) {
+            tab = target;
+            document.getElementById('tab-overview').className = target === 'overview' 
+                ? 'py-3 px-6 font-bold text-sm border-b-2 border-violet-500 text-violet-400 flex items-center gap-2 transition-all'
+                : 'py-3 px-6 font-semibold text-sm border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition-all';
+            document.getElementById('tab-settings').className = target === 'settings' 
+                ? 'py-3 px-6 font-bold text-sm border-b-2 border-violet-500 text-violet-400 flex items-center gap-2 transition-all'
+                : 'py-3 px-6 font-semibold text-sm border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition-all';
+
+            if (target === 'overview') {
+                document.getElementById('pane-overview').classList.remove('hidden');
+                document.getElementById('pane-settings').classList.add('hidden');
+            } else {
+                document.getElementById('pane-overview').classList.add('hidden');
+                document.getElementById('pane-settings').classList.remove('hidden');
+            }
+        }
+
+        // Account popup controller
+        function openAccountSelector(allowClose = true) {
+            document.getElementById('account-selector-modal').classList.remove('hidden');
+            const closeBtn = document.getElementById('close-modal-btn');
+            
+            if (allowClose) {
+                closeBtn.classList.remove('hidden');
+            } else {
+                closeBtn.classList.add('hidden');
+            }
+            
+            loadAccountsList();
+        }
+
+        function closeAccountSelector() {
+            if (!activeUser && !localStorage.getItem('omb_admin_active_user')) {
+                showToast('Please select or create an account to proceed to workspace', 'warning');
+                return;
+            }
+            document.getElementById('account-selector-modal').classList.add('hidden');
+        }
+
+        // Fetch Accounts List
+        let allAccounts = [];
+
+        async function loadAccountsList() {
+            const loader = document.getElementById('account-loader');
+            const container = document.getElementById('account-list-content');
+
+            loader.classList.remove('hidden');
+            container.innerHTML = '';
+            document.getElementById('account-count').innerText = '';
+
+            try {
+                const res = await adminFetch(`${API_BASE}/api/admin/users`);
+                loader.classList.add('hidden');
+                if (res.ok) {
+                    const data = await res.json();
+                    allAccounts = (data.users || []).sort((a, b) => a.user_id.localeCompare(b.user_id));
+                    renderAccountsList();
+                } else {
+                    container.innerHTML = `<div class="text-center py-6 text-rose-400 text-sm">Failed to list user directories.</div>`;
+                }
+            } catch (err) {
+                loader.classList.add('hidden');
+                container.innerHTML = `<div class="text-center py-6 text-rose-400 text-sm">Network error trying to list system accounts.</div>`;
+            }
+        }
+
+        function renderAccountsList() {
+            const container = document.getElementById('account-list-content');
+            const q = document.getElementById('account-search').value.trim().toLowerCase();
+            const status = document.getElementById('account-status-filter').value;
+            const users = allAccounts.filter(u =>
+                (!q || u.user_id.toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q)) &&
+                (status === 'all' || (status === 'deactivated') === !!u.deactivated));
+
+            const n = allAccounts.length;
+            document.getElementById('account-count').innerText = n
+                ? (users.length === n ? `${n} account${n === 1 ? '' : 's'}` : `${users.length} of ${n} accounts`)
+                : '';
+            container.innerHTML = '';
+
+            if (users.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-slate-500 text-sm">
+                        <i class="fa-solid fa-circle-info text-2xl mb-2"></i>
+                        <p>${n ? 'No accounts match this search.' : 'No active user directories found.'}</p>
+                    </div>`;
+                return;
+            }
+
+            users.forEach(u => {
+                const isCurrentActive = activeUser === u.user_id;
+                const off = !!u.deactivated;
+                const id = escapeHtml(u.user_id);
+                const idArg = escapeHtml(JSON.stringify(u.user_id));   // safe inside onclick="..."
+                const card = document.createElement('div');
+                card.className = `flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border transition-all ${isCurrentActive ? 'bg-violet-950/20 border-violet-500' : 'bg-slate-900 border-slate-700 hover:border-slate-500'} ${off ? 'opacity-70' : ''}`;
+                card.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 shrink-0 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 font-bold ${isCurrentActive ? 'border-violet-500/50 text-violet-400 bg-violet-600/10' : ''}">
+                            ${escapeHtml(u.user_id.charAt(0).toUpperCase())}
+                        </div>
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-white flex flex-wrap items-center gap-1.5 text-sm sm:text-base break-all">
+                                ${id}
+                                ${isCurrentActive ? '<span class="bg-violet-500/20 border border-violet-500/30 text-violet-400 text-[10px] py-0.5 px-1.5 rounded-full font-semibold">Selected</span>' : ''}
+                                ${off ? '<span class="bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] py-0.5 px-1.5 rounded-full font-semibold">Deactivated</span>' : ''}
+                            </h4>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-slate-400 font-medium">
+                                <span class="flex items-center gap-1"><i class="fa-solid fa-envelope"></i> ${u.emails_count} processed</span>
+                                <span class="flex items-center gap-1"><i class="fa-solid fa-paperclip"></i> ${u.attachments_count} attachments</span>
+                                <span class="flex items-center gap-1">
+                                    <i class="fa-solid fa-circle text-[8px] ${u.imap_enabled ? 'text-emerald-400' : 'text-slate-500'}"></i> IMAP Sync ${u.imap_enabled ? 'On' : 'Off'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 justify-end shrink-0">
+                        <button onclick="selectUser(${idArg})" class="text-xs font-bold py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 hover:border-slate-500 text-white transition">
+                            Manage
+                        </button>
+                        ${off
+                            ? `<button onclick="setUserActive(${idArg}, true, this)" title="Allow this mailbox to use the server again" class="text-xs font-bold py-2 px-3 rounded-lg bg-emerald-900/40 hover:bg-emerald-800/60 border border-emerald-700/60 text-emerald-300 transition"><i class="fa-solid fa-user-check mr-1"></i>Reactivate</button>`
+                            : `<button onclick="setUserActive(${idArg}, false, this)" title="Block this mailbox and stop its IMAP sync; nothing is deleted" class="text-xs font-bold py-2 px-3 rounded-lg bg-amber-900/30 hover:bg-amber-800/50 border border-amber-700/50 text-amber-300 transition"><i class="fa-solid fa-user-slash mr-1"></i>Deactivate</button>`}
+                        <button onclick="openDeleteUser(${idArg})" title="Delete all data for this mailbox" class="text-xs font-bold py-2 px-3 rounded-lg bg-rose-900/30 hover:bg-rose-800/50 border border-rose-700/50 text-rose-300 transition">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function setUserActive(user_id, active, btn) {
+            if (btn) btn.disabled = true;
+            try {
+                const res = await adminFetch(
+                    `${API_BASE}/api/admin/user/${encodeURIComponent(user_id)}/${active ? 'reactivate' : 'deactivate'}`,
+                    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
+                    showToast(active
+                        ? `${user_id} reactivated${data.imap_enabled ? ' (IMAP sync back on)' : ''}`
+                        : `${user_id} deactivated${data.imap_disabled ? ' and IMAP sync stopped' : ''}`, 'success');
+                    await loadAccountsList();
+                } else if (res.status !== 401) {
+                    showToast(data.detail || 'Could not change account status', 'error');
+                }
+            } catch (e) {
+                showToast('Network error changing account status', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        // Delete account
+        let deleteTarget = null;
+
+        function fmtBytes(n) {
+            if (n < 1024) return `${n} B`;
+            if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+            if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
+            return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
+        }
+
+        function renderDeleteReport(r) {
+            const parts = [];
+            const dbs = Object.entries(r.databases || {});
+            if (dbs.length) {
+                parts.push('<div class="font-bold text-slate-200 mb-1">Database rows</div><ul class="mb-3 space-y-0.5">' +
+                    dbs.map(([db, tables]) => Object.entries(tables).map(([t, n]) =>
+                        `<li><span class="font-mono text-violet-300">${escapeHtml(db)}</span> · ${escapeHtml(t)}: <b class="text-white">${n}</b></li>`).join('')).join('') +
+                    '</ul>');
+            }
+            if ((r.folders || []).length) {
+                parts.push('<div class="font-bold text-slate-200 mb-1">Folders</div><ul class="mb-3 space-y-0.5">' +
+                    r.folders.map(f => `<li class="font-mono break-all">${escapeHtml(f.path)} <span class="text-slate-500">(${fmtBytes(f.bytes)})</span></li>`).join('') +
+                    '</ul>');
+            }
+            if ((r.files || []).length) {
+                parts.push('<div class="font-bold text-slate-200 mb-1">Files</div><ul class="mb-3 space-y-0.5">' +
+                    r.files.map(f => `<li class="font-mono break-all">${escapeHtml(f)}</li>`).join('') + '</ul>');
+            }
+            (r.notes || []).forEach(n => parts.push(`<p class="text-amber-300 mb-2"><i class="fa-solid fa-circle-info mr-1"></i>${escapeHtml(n)}</p>`));
+            (r.errors || []).forEach(e => parts.push(`<p class="text-rose-300 mb-2"><i class="fa-solid fa-circle-exclamation mr-1"></i>${escapeHtml(e)}</p>`));
+            return parts.join('') || '<p class="text-slate-400">Nothing is stored for this mailbox.</p>';
+        }
+
+        async function openDeleteUser(user_id) {
+            deleteTarget = user_id;
+            document.getElementById('delete-user-email').innerText = user_id;
+            document.getElementById('delete-user-confirm').value = '';
+            document.getElementById('delete-user-error').classList.add('hidden');
+            updateDeleteButton();
+            const preview = document.getElementById('delete-user-preview');
+            preview.innerHTML = '<p class="text-slate-400"><i class="fa-solid fa-circle-notch animate-spin mr-1"></i>Finding everything stored for this mailbox…</p>';
+            document.getElementById('delete-user-modal').classList.remove('hidden');
+            document.getElementById('delete-user-confirm').focus();
+            try {
+                const res = await adminFetch(`${API_BASE}/api/admin/user/${encodeURIComponent(user_id)}/delete-preview`);
+                const data = await res.json().catch(() => ({}));
+                preview.innerHTML = res.ok ? renderDeleteReport(data.report)
+                    : `<p class="text-rose-300">${escapeHtml(data.detail || 'Could not read what is stored for this mailbox.')}</p>`;
+            } catch (e) {
+                preview.innerHTML = '<p class="text-rose-300">Network error reading what is stored for this mailbox.</p>';
+            }
+        }
+
+        function closeDeleteUser() {
+            deleteTarget = null;
+            document.getElementById('delete-user-modal').classList.add('hidden');
+        }
+
+        function updateDeleteButton() {
+            const typed = document.getElementById('delete-user-confirm').value.trim().toLowerCase();
+            document.getElementById('delete-user-btn').disabled =
+                !deleteTarget || typed !== deleteTarget.trim().toLowerCase();
+        }
+
+        async function confirmDeleteUser() {
+            const user_id = deleteTarget;
+            if (!user_id) return;
+            const btn = document.getElementById('delete-user-btn');
+            const err = document.getElementById('delete-user-error');
+            btn.disabled = true;
+            err.classList.add('hidden');
+            try {
+                const res = await adminFetch(`${API_BASE}/api/admin/user/${encodeURIComponent(user_id)}/delete`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ confirm: document.getElementById('delete-user-confirm').value.trim() })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
+                    closeDeleteUser();
+                    showToast(`Deleted ${user_id} and all of its data`, 'success');
+                    if (activeUser === user_id) {
+                        activeUser = '';
+                        localStorage.removeItem('omb_admin_active_user');
+                    }
+                    await loadAccountsList();
+                    if (!activeUser) openAccountSelector(false);
+                } else if (res.ok && data.report) {
+                    // Partly done: show what failed; the mailbox stays deactivated.
+                    document.getElementById('delete-user-preview').innerHTML = renderDeleteReport(data.report);
+                    err.innerText = 'Some items could not be deleted (listed above). The account is deactivated; fix the cause and delete again.';
+                    err.classList.remove('hidden');
+                    loadAccountsList();
+                } else if (res.status !== 401) {
+                    err.innerText = data.detail || 'Delete failed';
+                    err.classList.remove('hidden');
+                }
+            } catch (e) {
+                err.innerText = 'Network error during delete';
+                err.classList.remove('hidden');
+            } finally {
+                updateDeleteButton();
+            }
+        }
+
+        // Account management selector
+        function selectUser(user_id) {
+            activeUser = user_id;
+            localStorage.setItem('omb_admin_active_user', user_id);
+            closeAccountSelector();
+            showDashboard();
+            showToast(`Loading workspace for: ${user_id}`, 'info');
+        }
+
+        // Create user account
+        async function createAccount() {
+            const input = document.getElementById('new_user_email');
+            const err = document.getElementById('new-user-error');
+            const email = input.value.trim();
+            
+            err.className = 'hidden';
+            
+            if (!email || !email.includes('@')) {
+                err.innerText = 'Please insert a valid client email account address.';
+                err.classList.remove('hidden');
+                return;
+            }
+            
+            try {
+                // To create an account, save a set of blank default settings
+                const defaultSettingsPayload = {
+                    mode: 'manotr',
+                    user_name: email.split('@')[0],
+                    user_position: 'E-Mail Account Owner',
+                    user_tone: 'professional',
+                    run_imap_server: false,
+                    imap_email: email,
+                    imap_host: 'imap.gmail.com',
+                    imap_port: 993,
+                    llm_provider: 'manotr',
+                    llm_model: 'gpt-4o-mini',
+                    embedding_provider: 'manotr',
+                    embedding_model: 'text-embedding-3-small',
+                    vector_provider: 'manotr'
+                };
+                
+                const response = await adminFetch(`${API_BASE}/api/admin/user/${encodeURIComponent(email)}/settings`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ settings: defaultSettingsPayload })
+                });
+                
+                const data = await response.json();
+                if (response.ok && data.success) {
+                    showToast(`Created system workspace for ${email}`, 'success');
+                    input.value = '';
+                    loadAccountsList();
+                    // Auto-select newly created user
+                    selectUser(email);
+                } else {
+                    err.innerText = data.detail || 'Could not instantiate user folders';
+                    err.classList.remove('hidden');
+                }
+            } catch (ex) {
+                err.innerText = 'Network request failed';
+                err.classList.remove('hidden');
+            }
+        }
+
+        // Fetch Stats & Settings for selected user
+        async function loadUserData(user_id) {
+            // Reset form first
+            document.getElementById('settings-form').reset();
+            
+            try {
+                // 1. Fetch User Stats
+                const statsRes = await adminFetch(`${API_BASE}/api/admin/user/${encodeURIComponent(user_id)}/stats`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (statsRes.ok) {
+                    const statsData = await statsRes.json();
+                    const stats = statsData.stats;
+                    
+                    document.getElementById('stat-emails').innerText = stats.emails_count;
+                    document.getElementById('stat-attachments').innerText = stats.attachments_count;
+                    document.getElementById('stat-threads').innerText = stats.threads_count;
+                    
+                    const imapStat = document.getElementById('stat-imap-status');
+                    if (stats.imap_settings && stats.imap_settings.enabled) {
+                        imapStat.innerText = 'Sync Active';
+                        imapStat.className = 'bg-emerald-950 border border-emerald-800 text-emerald-400 text-xs px-2 py-0.5 rounded-full font-bold flex items-center gap-1';
+                        imapStat.innerHTML = '<i class="fa-solid fa-circle text-[8px] text-emerald-400 animate-pulse"></i> Sync Active';
+                    } else {
+                        imapStat.innerText = 'Sync Locked';
+                        imapStat.className = 'bg-slate-700/50 text-slate-300 text-xs px-2 py-0.5 rounded-full';
+                    }
+                    
+                    document.getElementById('stat-last-active').innerText = stats.last_active 
+                        ? `Last Logged: ${stats.last_active}`
+                        : 'Last Logged: Never';
+                        
+                    // Properties block
+                    document.getElementById('prop-user-id').innerText = user_id;
+                    document.getElementById('prop-imap-email').innerText = (stats.imap_settings && stats.imap_settings.email) || '-';
+                    document.getElementById('prop-imap-host').innerText = (stats.imap_settings && stats.imap_settings.host) 
+                        ? `${stats.imap_settings.host}:${stats.imap_settings.port || '993'}`
+                        : '-';
+                    document.getElementById('prop-last-check').innerText = (stats.imap_settings && stats.imap_settings.last_check) || 'Never';
+                }
+                
+                // 2. Fetch User Settings
+                const settingsRes = await adminFetch(`${API_BASE}/api/settings/${encodeURIComponent(user_id)}?ts=${Date.now()}`); // avoids cache
+                if (settingsRes.ok) {
+                    const settingsData = await settingsRes.json();
+                    currentSettings = settingsData.settings || {};
+                    await ensureProviderCatalog();
+                    populateSettingsForm(currentSettings);
+                } else {
+                    showToast('Failed to load existing user configurations', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Network error loading account workspace details', 'error');
+            }
+        }
+
+        // Fill form fields
+        function populateSettingsForm(s) {
+            // Mode Select
+            const mode = s.mode || 'manotr';
+            const radio = document.querySelector(`input[name="mode"][value="${mode}"]`);
+            if (radio) {
+                radio.checked = true;
+            }
+            
+            // Profile fields removed from UI; skipping population
+            
+            // IMAP Settings
+            document.getElementById('run_imap_server').checked = s.run_imap_server || false;
+            document.getElementById('imap_email').value = s.imap_email || activeUser || '';
+            document.getElementById('imap_app_password').value = s.imap_app_password || '';
+            document.getElementById('imap_host').value = s.imap_host || 'imap.gmail.com';
+            document.getElementById('imap_port').value = s.imap_port || 993;
+            
+            // Older settings use other names for the built-ins; the dropdowns
+            // don't list those, and a select left blank would save "".
+            const ALIASES = { inbuilt: 'manotr', chroma: 'local' };
+            const setProvider = (id, value) => {
+                const sel = document.getElementById(id);
+                const want = ALIASES[value] || value || 'manotr';
+                if (id !== 'vector_provider' && want === 'manotr') {
+                    // Not offered for LLM/embedding: leave it unpicked.
+                    sel.value = '';
+                    return '';
+                }
+                sel.value = want;
+                const opt = sel.selectedOptions[0];
+                if (sel.value !== want || (opt && opt.disabled)) {
+                    if (id === 'vector_provider') {
+                        showToast(`Saved provider "${value}" is not in the list; showing Manotr instead.`, 'warning');
+                        sel.value = 'manotr';
+                    } else {
+                        showToast(`Saved provider "${value}" is not in the list; pick a provider.`, 'warning');
+                        sel.value = '';
+                    }
+                }
+                return sel.value;
+            };
+
+            // LLM Settings
+            const llmProvider = setProvider('llm_provider', s.llm_provider);
+            document.getElementById('llm_api_key').value = s.llm_api_key || '';
+            document.getElementById('llm_base_url').value = s.llm_base_url || '';
+            document.getElementById('llm_ollama_api_key').value = s.llm_ollama_api_key || '';
+            
+            // Embeddings Settings
+            const embProvider = setProvider('embedding_provider', s.embedding_provider);
+            document.getElementById('embedding_api_key').value = s.embedding_api_key || '';
+            document.getElementById('embedding_base_url').value = s.embedding_base_url || '';
+            document.getElementById('embedding_ollama_api_key').value = s.embedding_ollama_api_key || '';
+            
+            // Vector Store Settings
+            setProvider('vector_provider', s.vector_provider);
+            document.getElementById('vector_url').value = s.vector_url || '';
+            document.getElementById('vector_api_key').value = s.vector_api_key || '';
+            
+            // Setup responsive layout constraints
+            adjustLLMFields();
+            adjustEmbeddingFields();
+            adjustVectorFields();
+            
+            // Set models values back after setup
+            setTimeout(() => {
+                // Populate curate list before saving
+                const curModelsList = fillModelOptions('llm', llmProvider);
+                const modelSelect = document.getElementById('llm_model_select');
+                
+                // Add saved option
+                const savedModel = s.llm_model || '';
+                if (savedModel && !curModelsList.includes(savedModel)) {
+                    const opt = document.createElement('option');
+                    opt.value = savedModel;
+                    opt.innerText = `📌 ${savedModel} (saved)`;
+                    modelSelect.appendChild(opt);
+                }
+                
+                if (savedModel) {
+                    const blank = modelSelect.querySelector('option[value=""]');
+                    if (blank) blank.remove();
+                    modelSelect.value = savedModel;
+                    document.getElementById('llm_model_text').value = savedModel;
+                }
+                
+                // Setup Embeddings Models dropdown
+                const curEmbList = fillModelOptions('embedding', embProvider);
+                const embSelect = document.getElementById('embedding_model_select');
+                
+                // Only a model the user actually saved; no OpenAI default for Ollama etc.
+                const savedEmbModel = s.embedding_model || '';
+                if (savedEmbModel && !curEmbList.includes(savedEmbModel)) {
+                    const opt = document.createElement('option');
+                    opt.value = savedEmbModel;
+                    opt.innerText = `📌 ${savedEmbModel} (saved)`;
+                    embSelect.appendChild(opt);
+                }
+                
+                if (savedEmbModel) {
+                    const blank = embSelect.querySelector('option[value=""]');
+                    if (blank) blank.remove();
+                    embSelect.value = savedEmbModel;
+                    document.getElementById('embedding_model_text').value = savedEmbModel;
+                }
+            }, 50);
+        }
+
+        // Toggle text/select mode
+        function toggleModelTextMode(type) {
+            const isTextMode = document.getElementById(`${type}_model_fallback_chk`).checked;
+            const selectEl = document.getElementById(`${type}_model_select`);
+            const textInputEl = document.getElementById(`${type}_model_text`);
+            
+            if (isTextMode) {
+                selectEl.classList.add('hidden');
+                textInputEl.classList.remove('hidden');
+            } else {
+                selectEl.classList.remove('hidden');
+                textInputEl.classList.add('hidden');
+            }
+        }
+
+        // Mode selection removed from UI; no-op retained for compatibility
+
+        function adjustLLMFields() { adjustProviderFields('llm'); }
+        function adjustEmbeddingFields() { adjustProviderFields('embedding'); }
+
+        // Vector URL/Key fields
+        function adjustVectorFields() {
+            const provider = document.getElementById('vector_provider').value;
+            const entry = OB_PROVIDERS.vector[provider];
+            const urlGrp = document.getElementById('group-vector-url');
+            const keyGrp = document.getElementById('group-vector-key');
+            const needsUrl = entry ? entry.needs_url : !['manotr', 'local'].includes(provider);
+            const needsKey = entry ? entry.needs_key : needsUrl;
+            urlGrp.classList.toggle('hidden', !needsUrl);
+            keyGrp.classList.toggle('hidden', !needsKey);
+            document.getElementById('group-vector-test').classList.toggle('hidden', !needsUrl && !needsKey);
+            document.getElementById('vector_url').placeholder =
+                (entry && entry.url_hint) || 'https://your-index.pinecone.io';
+            document.getElementById('vector_url_hint').textContent = provider === 'pinecone'
+                ? 'Enter the API key, press Test to list your indexes, then pick one here.'
+                : '';
+        }
+
+        // Vector DB: check the key/URL; for Pinecone, offer the account's index hosts.
+        async function testVectorProvider() {
+            const provider = document.getElementById('vector_provider').value;
+            const payload = {
+                provider_type: 'vector',
+                provider: provider,
+                api_key: document.getElementById('vector_api_key').value.trim(),
+                base_url: document.getElementById('vector_url').value.trim()
+            };
+            showToast(`Checking ${provider}...`, 'info');
+            try {
+                const res = await adminFetch(`${API_BASE}/api/validate-provider`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!(res.ok && data.valid)) {
+                    showToast(data.message || 'Connection check failed.', 'error');
+                    return;
+                }
+                showToast(data.message, 'success');
+                const list = document.getElementById('vector_url_options');
+                list.innerHTML = '';
+                (data.models || []).forEach(h => {
+                    const o = document.createElement('option');
+                    o.value = h;
+                    list.appendChild(o);
+                });
+                const urlInput = document.getElementById('vector_url');
+                if (provider === 'pinecone' && data.models && data.models.length && !urlInput.value) {
+                    urlInput.value = data.models[0];
+                }
+            } catch (ex) {
+                console.error(ex);
+                showToast('Network error while checking the vector DB', 'error');
+            }
+        }
+
+        // Live Provider list API Models
+        async function fetchLiveModels(type) {
+            const provider = document.getElementById(`${type}_provider`).value;
+            const api_key = provider === 'ollama'
+                ? document.getElementById(`${type}_ollama_api_key`).value
+                : document.getElementById(`${type}_api_key`).value;
+                
+            let base_url = '';
+            const entry = OB_PROVIDERS[type][provider];
+            if (provider === 'ollama' || (entry && entry.needs_base_url)) {
+                base_url = document.getElementById(`${type}_base_url`).value.trim();
+            }
+            
+            showToast(`Connecting to ${provider.toUpperCase()} endpoints...`, 'info');
+            
+            const payload = {
+                provider_type: type,
+                provider: provider,
+                api_key: api_key,
+                base_url: base_url
+            };
+            
+            try {
+                const res = await adminFetch(`${API_BASE}/api/validate-provider`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await res.json();
+                if (res.ok && data.valid) {
+                    showToast(data.message, 'success');
+                    
+                    const selectEl = document.getElementById(`${type}_model_select`);
+                    const previous = selectEl.value;
+                    selectEl.innerHTML = '';
+
+                    if (data.models && data.models.length > 0) {
+                        data.models.forEach(m => {
+                            const opt = document.createElement('option');
+                            opt.value = m;
+                            opt.innerText = OB_MODEL_LABEL[`${type}:${provider}:${m}`] || m;
+                            selectEl.appendChild(opt);
+                        });
+                        // Keep the current choice if the provider still offers it.
+                        if (previous && data.models.includes(previous)) selectEl.value = previous;
+                        // Ensure text mode is deactivated
+                        document.getElementById(`${type}_model_fallback_chk`).checked = false;
+                        toggleModelTextMode(type);
+                    } else {
+                        showToast('No models returned. Swapping to manual input entry', 'warning');
+                        document.getElementById(`${type}_model_fallback_chk`).checked = true;
+                        toggleModelTextMode(type);
+                    }
+                } else {
+                    showToast(data.message || 'Validation failed. Check configuration.', 'error');
+                }
+            } catch (ex) {
+                console.error(ex);
+                showToast('Network request timeout trying to validate endpoints', 'error');
+            }
+        }
+
+        // Save settings POST
+        async function saveSettings() {
+            if (!activeUser) {
+                showToast('No active account loaded', 'error');
+                return;
+            }
+            
+            // Build payload settings
+            const mode = currentSettings.mode || 'manotr';
+            // A dropdown left on "Select a provider…" keeps the stored provider.
+            const llmProvider = document.getElementById('llm_provider').value
+                || currentSettings.llm_provider || 'manotr';
+            const embProvider = document.getElementById('embedding_provider').value
+                || currentSettings.embedding_provider || 'manotr';
+            
+            // Check manual text fallback names
+            const isLlmText = document.getElementById('llm_model_fallback_chk').checked;
+            const llmModel = !document.getElementById('llm_provider').value
+                ? (currentSettings.llm_model || '')
+                : isLlmText
+                    ? document.getElementById('llm_model_text').value.trim()
+                    : document.getElementById('llm_model_select').value;
+                
+            const isEmbText = document.getElementById('embedding_model_fallback_chk').checked;
+            const embModel = !document.getElementById('embedding_provider').value
+                ? (currentSettings.embedding_model || '')
+                : isEmbText
+                    ? document.getElementById('embedding_model_text').value.trim()
+                    : document.getElementById('embedding_model_select').value;
+
+            // Form validation (profile inputs removed)
+            const payload_settings = {
+                mode: mode,
+                
+                run_imap_server: document.getElementById('run_imap_server').checked,
+                imap_email: document.getElementById('imap_email').value.trim(),
+                imap_app_password: document.getElementById('imap_app_password').value.trim(),
+                imap_host: document.getElementById('imap_host').value.trim(),
+                imap_port: parseInt(document.getElementById('imap_port').value) || 993,
+                
+                llm_provider: llmProvider,
+                llm_api_key: document.getElementById('llm_api_key').value.trim(),
+                llm_base_url: document.getElementById('llm_base_url').value.trim(),
+                llm_ollama_api_key: document.getElementById('llm_ollama_api_key').value.trim(),
+                llm_model: llmModel,
+                
+                embedding_provider: embProvider,
+                embedding_api_key: document.getElementById('embedding_api_key').value.trim(),
+                embedding_base_url: document.getElementById('embedding_base_url').value.trim(),
+                embedding_ollama_api_key: document.getElementById('embedding_ollama_api_key').value.trim(),
+                embedding_model: embModel,
+                
+                vector_provider: document.getElementById('vector_provider').value,
+                vector_url: document.getElementById('vector_url').value.trim(),
+                vector_api_key: document.getElementById('vector_api_key').value.trim()
+            };
+            
+            showToast('Writing configurations to SQLite database...', 'info');
+            
+            try {
+                const res = await adminFetch(`${API_BASE}/api/admin/user/${encodeURIComponent(activeUser)}/settings`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ settings: payload_settings })
+                });
+                
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    showToast('Settings encryption & storage completed successfully!', 'success');
+                    // Reload workspace
+                    loadUserData(activeUser);
+                } else {
+                    showToast(data.detail || 'Could not commit configurations to DB', 'error');
+                }
+            } catch (ex) {
+                console.error(ex);
+                showToast('Failed to save settings. Connection timeout.', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

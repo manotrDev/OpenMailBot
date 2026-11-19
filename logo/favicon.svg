@@ -1,0 +1,49 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFB300"/>
+      <stop offset="100%" stop-color="#FF6A00"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="512" height="512" rx="120" fill="#111111"/>
+
+  <!-- Chat Bubble -->
+  <path
+    d="M256 90
+       C150 90 70 160 70 250
+       C70 340 150 410 256 410
+       C290 410 322 402 350 388
+       L430 420
+       L400 350
+       C430 320 442 286 442 250
+       C442 160 362 90 256 90Z"
+    fill="none"
+    stroke="url(#grad)"
+    stroke-width="28"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Envelope -->
+  <rect
+    x="156"
+    y="180"
+    width="200"
+    height="140"
+    rx="18"
+    fill="none"
+    stroke="url(#grad)"
+    stroke-width="22"
+  />
+
+  <path
+    d="M170 195 L256 265 L342 195"
+    fill="none"
+    stroke="url(#grad)"
+    stroke-width="22"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

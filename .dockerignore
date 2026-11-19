@@ -1,0 +1,37 @@
+# Never bake secrets or local data into the image
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+client_secret*.json
+credentials*.json
+token*.json
+backend/data
+backend/logs
+agent/data
+agent_backend/database/user_emails
+agent_backend/database/chroma_db
+logs
+*.log
+
+# Local tooling / build output
+.venv
+venv
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.git
+.claude
+.idea
+.vscode
+node_modules
+frontend
+addon
+*.xpi
+*.zip

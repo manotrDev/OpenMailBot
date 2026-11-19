@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>OpenMailBot</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+
+    <!-- ── HEADER ─────────────────────────────────── -->
+    <div class="header">
+      <h1>✨ OpenMailBot</h1>
+      <p class="subtitle">AI-powered email assistant</p>
+    </div>
+
+    <!-- ── ONBOARDING VIEW ─────────────────────────── -->
+    <div id="onboarding-view" class="section hidden">
+      <h2>👋 Welcome to OpenMailBot</h2>
+      <p class="subtitle">Set up your AI assistant for each email account.</p>
+
+      <!-- Onboarding Progress Indicator -->
+      <div id="ob-progress" class="ob-progress-bar" style="display:flex;gap:6px;margin-bottom:14px;">
+        <!-- Filled dynamically: one dot per account -->
+      </div>
+
+      <!-- Current Account Header -->
+      <div class="info-box" id="ob-account-header" style="margin-bottom:12px;background:#e8f0fe;border-color:#4A86E8;">
+        <strong>📧 Configuring account:</strong>
+        <span id="ob-current-account-label">—</span>
+        <span id="ob-current-account-email" style="color:#555;font-size:12px;display:block;margin-top:2px;">—</span>
+      </div>
+
+      <!-- Check Backend for Existing Settings -->
+      <div class="form-section" id="ob-backend-check-section">
+        <button id="ob-fetch-backend-btn" class="btn btn-outline" style="width:100%">🔍 Fill Settings from Server</button>
+        <div id="ob-backend-status" class="status-msg hidden"></div>
+        <!-- Display fetched settings preview -->
+        <div id="ob-fetched-settings-preview" class="hidden" style="margin-top:8px;background:#f0f7f0;border:1px solid #4caf50;border-radius:8px;padding:10px;font-size:12px;max-height:200px;overflow-y:auto;">
+          <strong>📋 Settings found on server:</strong>
+          <div id="ob-fetched-settings-list" style="margin-top:6px;"></div>
+        </div>
+        <div id="ob-backend-settings-actions" class="hidden" style="margin-top:10px;">
+          <button id="ob-use-backend-btn" class="btn btn-small btn-success">✅ Use These Settings</button>
+          <button id="ob-ignore-backend-btn" class="btn btn-small btn-ghost">🔄 Configure Manually</button>
+        </div>
+      </div>
+
+      <!-- Mode (mandatory) -->
+      <div class="form-section">
+        <label class="form-label">🔧 MODE <span style="color:#d93025;">*</span></label>
+        <select id="ob-mode" class="form-select" required>
+          <option value="">— Choose a mode —</option>
+          <option value="manotr">Manotr (no API keys needed)</option>
+          <option value="local">Local (local URLs like Ollama)</option>
+          <option value="external">External API (your own API keys)</option>
+        </select>
+        <p class="hint" id="ob-mode-hint">Select a mode to continue.</p>
+      </div>
+
+      <!-- Agent URL — always visible; read-only/auto for Manotr, editable for others -->
+      <div id="ob-agent-url-group" class="form-section">
+        <label class="form-label">🌐 AGENT URL</label>
+        <input type="url" id="ob-agent-url" class="form-input" placeholder="Choose a mode first…">
+        <p class="hint" id="ob-agent-url-hint">Choose a mode above to set the agent URL.</p>
+        <p class="hint" style="font-size:11px;color:#666;margin-top:4px;">
+          💡 Tip: If your server shows <code>0.0.0.0:5051</code>, use <code>localhost:5051</code> or <code>127.0.0.1:5051</code> instead.
+        </p>
+        
+        <!-- Connect Button (shown for Local/External modes) -->
+        <div id="ob-connect-row" class="hidden" style="margin-top:10px;">
+          <button type="button" id="ob-connect-btn" class="btn btn-outline" style="width:100%;">
+            🔗 Connect & Verify Server
+          </button>
+          <div id="ob-connect-status" class="connect-status" style="margin-top:8px;"></div>
+
+          <!-- Disconnect (shown only while this Thunderbird is paired with the server above) -->
+          <div id="ob-disconnect-row" class="hidden" style="margin-top:8px;">
+            <button type="button" id="ob-disconnect-btn" class="btn btn-ghost" style="width:100%;">
+              ⛔ Disconnect from Server
+            </button>
+            <div id="ob-disconnect-confirm" class="disconnect-confirm hidden">
+              <p>Disconnect this Thunderbird from your server? It will stop sending mail to the server until you press Connect again.</p>
+              <button type="button" id="ob-disconnect-yes" class="btn btn-danger">Yes, disconnect</button>
+              <button type="button" id="ob-disconnect-no" class="btn btn-ghost">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manotr auto-URL badge -->
+      <div id="ob-manotr-url-info" style="display:none;margin:0 0 12px;padding:10px 14px;background:#e6f4ea;border:1px solid #a8d5b2;border-radius:6px;font-size:13px;color:#1e7e34;">
+        ✅ Auto-set to <strong>http://omb.manotr.com</strong> — edit only if you self-host
+      </div>
+
+      <!-- LLM Configuration -->
+      <details class="settings-group" id="ob-llm-section" open>
+        <summary>🤖 LLM Configuration</summary>
+        <div class="form-section">
+          <label class="form-label">Provider</label>
+          <select id="ob-llm-provider" class="form-select">
+            <option value="manotr" selected>Manotr</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="groq">Groq</option>
+            <option value="ollama">Ollama</option>
+          </select>
+        </div>
+        <div class="form-section ob-llm-api-key-row" id="ob-llm-api-key-section">
+          <label class="form-label">API Key</label>
+          <input type="password" id="ob-llm-api-key" class="form-input" placeholder="sk-…">
+        </div>
+        <!-- Fetch models button for cloud providers -->
+        <div class="form-section hidden" id="ob-llm-cloud-fetch-section">
+          <button type="button" id="ob-llm-cloud-fetch-btn" class="btn btn-outline" style="width:100%">✅ Validate API & Fetch Models</button>
+          <div id="ob-llm-cloud-fetch-status" class="connect-status" style="margin-top:8px;"></div>
+        </div>
+        <div class="form-section ob-llm-model-row" id="ob-llm-model-section">
+          <label class="form-label">Model</label>
+          <select id="ob-llm-model" class="form-select">
+            <option value="">— Select a model —</option>
+          </select>
+        </div>
+        <div class="form-section ob-llm-base-url-row" id="ob-llm-base-url-section">
+          <label class="form-label">Base URL <span style="font-weight:400;color:#888">(for Ollama/Custom)</span></label>
+          <input type="url" id="ob-llm-base-url" class="form-input" placeholder="http://localhost:11434">
+        </div>
+        <div class="form-section ob-llm-ollama-api-key-row hidden" id="ob-llm-ollama-api-key-section">
+          <label class="form-label">Ollama API Key <span style="font-weight:400;color:#888">(optional)</span></label>
+          <input type="password" id="ob-llm-ollama-api-key" class="form-input" placeholder="Bearer token if your Ollama requires auth">
+        </div>
+        <!-- Fetch Ollama models button -->
+        <div class="form-section hidden" id="ob-llm-ollama-fetch-section">
+          <button type="button" id="ob-llm-ollama-fetch-btn" class="btn btn-outline" style="width:100%">✅ Connect to Ollama & Fetch Models</button>
+          <div id="ob-llm-ollama-fetch-status" class="connect-status" style="margin-top:8px;"></div>
+        </div>
+      </details>
+
+      <!-- Embedding Configuration -->
+      <details class="settings-group" id="ob-emb-section">
+        <summary>🔢 Embedding Configuration</summary>
+        <div class="form-section">
+          <label class="form-label">Provider</label>
+          <select id="ob-emb-provider" class="form-select">
+            <option value="manotr" selected>Manotr</option>
+            <option value="openai">OpenAI</option>
+            <option value="ollama">Ollama</option>
+          </select>
+        </div>
+        <div class="form-section ob-emb-api-key-row" id="ob-emb-api-key-section">
+          <label class="form-label">API Key</label>
+          <input type="password" id="ob-emb-api-key" class="form-input" placeholder="sk-…">
+        </div>
+        <!-- Fetch models button for cloud providers -->
+        <div class="form-section hidden" id="ob-emb-cloud-fetch-section">
+          <button type="button" id="ob-emb-cloud-fetch-btn" class="btn btn-outline" style="width:100%">✅ Validate API & Fetch Models</button>
+          <div id="ob-emb-cloud-fetch-status" class="connect-status" style="margin-top:8px;"></div>
+        </div>
+        <div class="form-section ob-emb-model-row" id="ob-emb-model-section">
+          <label class="form-label">Model</label>
+          <select id="ob-emb-model" class="form-select">
+            <option value="">— Select a model —</option>
+          </select>
+        </div>
+        <div class="form-section ob-emb-base-url-row hidden" id="ob-emb-base-url-section">
+          <label class="form-label">Base URL <span style="font-weight:400;color:#888">(for Ollama)</span></label>
+          <input type="url" id="ob-emb-base-url" class="form-input" placeholder="http://localhost:11434">
+        </div>
+        <div class="form-section ob-emb-ollama-api-key-row hidden" id="ob-emb-ollama-api-key-section">
+          <label class="form-label">Ollama API Key <span style="font-weight:400;color:#888">(optional)</span></label>
+          <input type="password" id="ob-emb-ollama-api-key" class="form-input" placeholder="Bearer token if your Ollama requires auth">
+        </div>
+        <!-- Fetch Ollama models button -->
+        <div class="form-section hidden" id="ob-emb-ollama-fetch-section">
+          <button type="button" id="ob-emb-ollama-fetch-btn" class="btn btn-outline" style="width:100%">✅ Connect to Ollama & Fetch Models</button>
+          <div id="ob-emb-ollama-fetch-status" class="connect-status" style="margin-top:8px;"></div>
+        </div>
+      </details>
+
+      <!-- Vector DB Configuration -->
+      <details class="settings-group" id="ob-vec-section">
+        <summary>🗄️ Vector DB Configuration</summary>
+        <div class="form-section">
+          <label class="form-label">Provider</label>
+          <select id="ob-vec-provider" class="form-select">
+            <option value="manotr" selected>Manotr</option>
+            <option value="local">Local (ChromaDB)</option>
+            <option value="pinecone">Pinecone</option>
+            <option value="qdrant">Qdrant</option>
+          </select>
+          <p class="hint" style="font-size:11px;color:#666;margin-top:4px;">
+            💡 <strong>Local:</strong> Stores embeddings in <code>agent/data/{user_id}/vector_db/</code> on your server
+          </p>
+        </div>
+        <div class="form-section ob-vec-url-row" id="ob-vec-url-section">
+          <label class="form-label">URL</label>
+          <input type="url" id="ob-vec-url" class="form-input" placeholder="https://…">
+        </div>
+        <div class="form-section ob-vec-api-key-row" id="ob-vec-api-key-section">
+          <label class="form-label">API Key</label>
+          <input type="password" id="ob-vec-api-key" class="form-input" placeholder="Leave empty for Manotr">
+        </div>
+      </details>
+
+      <!-- User Profile (mandatory) -->
+      <details class="settings-group" open>
+        <summary>👤 User Profile <span style="color:#d93025;font-size:12px;font-weight:400;">(required)</span></summary>
+        <div class="form-section">
+          <label class="form-label">Name <span style="color:#d93025;">*</span></label>
+          <input type="text" id="ob-user-name" class="form-input" placeholder="Your name (used in drafts)" required>
+          <p class="hint" id="ob-user-name-error" style="color:#d93025;display:none;">Name is required.</p>
+        </div>
+        <div class="form-section">
+          <label class="form-label">Position / Role <span style="color:#d93025;">*</span></label>
+          <input type="text" id="ob-user-position" class="form-input" placeholder="e.g. Project Manager" required>
+          <p class="hint" id="ob-user-position-error" style="color:#d93025;display:none;">Position is required.</p>
+        </div>
+        <div class="form-section">
+          <label class="form-label">Preferred Tone</label>
+          <select id="ob-user-tone" class="form-select">
+            <option value="professional" selected>Professional</option>
+            <option value="formal">Formal</option>
+            <option value="friendly">Friendly</option>
+            <option value="concise">Concise</option>
+          </select>
+        </div>
+        <div class="form-section">
+          <label class="form-label">Custom Instructions</label>
+          <textarea id="ob-system-prompt" class="form-input" rows="3" placeholder="Additional instructions for the AI…"></textarea>
+        </div>
+        <div class="form-section">
+          <label class="form-label">Draft Font</label>
+          <select id="ob-draft-font" class="form-select">
+            <option value="arial" selected>Arial (Default)</option>
+            <option value="courier-new">Courier New (MONOSPACE - TEST THIS!)</option>
+            <option value="comic-sans">Comic Sans (WEIRD - TEST THIS!)</option>
+            <option value="times-new-roman">Times New Roman</option>
+            <option value="georgia">Georgia</option>
+            <option value="verdana">Verdana</option>
+            <option value="impact">Impact (Bold & Weird)</option>
+            <option value="papyrus">Papyrus (Very Unusual)</option>
+          </select>
+          <p class="hint">Font for generated draft emails</p>
+        </div>
+        <div class="form-section">
+          <label class="form-label">⏱️ Inactivity Cap (hours)</label>
+          <input type="number" id="ob-monitor-inactivity-hours" class="form-input" min="1" max="720" value="12" style="max-width:100px;">
+          <p class="hint">If you don't open Thunderbird for this many hours, only process emails from the last N hours on restart (prevents huge backlogs). Default: 12 hours.</p>
+        </div>
+      </details>
+
+      <div id="ob-status" class="status-msg hidden"></div>
+
+      <div class="btn-row">
+        <button id="ob-save-btn" class="btn btn-primary">💾 Save & Next Account</button>
+        <button id="ob-skip-btn" class="btn btn-ghost hidden">⏭️ Skip This Account</button>
+      </div>
+    </div>
+
+    <!-- ── NO EMAIL VIEW ──────────────────────────── -->
+    <div id="no-email-view" class="section hidden">
+      <div style="text-align:center; padding:16px 0">
+        <div style="font-size:40px; margin-bottom:10px">✉️</div>
+        <h2 style="margin:0 0 6px">Welcome to OpenMailBot</h2>
+        <p class="subtitle" style="margin:0 0 16px">Open any email to unlock AI features.</p>
+        <div class="info-box" style="text-align:left; margin-bottom:16px">
+          <strong>💡 What you can do:</strong>
+          <ul style="margin:6px 0 0; padding-left:18px; font-size:13px">
+            <li>📝 Summarize email threads</li>
+            <li>💬 Chat with thread context</li>
+            <li>✍️ Generate smart drafts</li>
+            <li>📅 Index email history</li>
+          </ul>
+        </div>
+        <p style="font-size:12px; color:#888; margin:0 0 14px">👆 Click any email in your inbox to get started.</p>
+        <button id="no-email-settings-btn" class="btn btn-outline" style="width:100%">⚙️ Settings</button>
+      </div>
+    </div>
+
+    <!-- ── MAIN MENU ──────────────────────────────── -->
+    <div id="main-menu" class="section hidden">
+      <button id="summarize-btn"      class="btn btn-primary">📝 Summarize Thread</button>
+      <button id="chat-btn"           class="btn btn-default">💬 Chat with Thread</button>
+      <button id="draft-btn"          class="btn btn-success">📎 Draft with Attachments</button>
+      <button id="generate-draft-btn" class="btn btn-success">✍️ Generate Draft</button>
+      <hr class="divider">
+      <button id="index-history-btn"  class="btn btn-primary">📅 Index Email History</button>
+      <hr class="divider">
+      <button id="settings-btn"       class="btn btn-outline">⚙️ Settings</button>
+      <button id="advanced-btn"       class="btn btn-outline">🔧 Advanced Settings</button>
+    </div>
+
+    <!-- ── LOADING ────────────────────────────────── -->
+    <div id="loading" class="section hidden">
+      <div class="spinner"></div>
+      <p id="loading-text">Processing…</p>
+    </div>
+
+    <!-- ── SUMMARY VIEW ───────────────────────────── -->
+    <div id="summary-view" class="section hidden">
+      <h2>📊 Thread Summary</h2>
+      <div id="summary-content" class="content-box"></div>
+      <div class="btn-row">
+        <button id="draft-response-btn"  class="btn btn-primary">✉️ Draft Response</button>
+        <button id="back-from-summary-btn" class="btn btn-ghost">← Back</button>
+      </div>
+    </div>
+
+    <!-- ── DRAFT VIEW ─────────────────────────────── -->
+    <div id="draft-view" class="section hidden">
+      <h2>✅ Draft Created</h2>
+      <div id="draft-message"    class="info-box"></div>
+      <div id="draft-processing" class="info-box"></div>
+      <details>
+        <summary>📧 Draft Preview</summary>
+        <div id="draft-preview" class="content-box"></div>
+      </details>
+      <div class="btn-row">
+        <button id="back-from-draft-btn" class="btn btn-ghost">← Back</button>
+      </div>
+    </div>
+
+    <!-- ── CHAT VIEW ──────────────────────────────── -->
+    <div id="chat-view" class="section hidden">
+      <h2>💬 Chat with Thread (RAG)</h2>
+      <p class="subtitle">Ask questions about emails and attachments</p>
+      <div id="chat-processing" class="info-box hidden"></div>
+      <div id="chat-history" class="chat-container"></div>
+      <div id="example-questions" class="info-box">
+        <strong>💡 Examples:</strong>
+        <ul>
+          <li>What are the key points in the attachments?</li>
+          <li>Summarize the decisions made</li>
+          <li>Who approved what and when?</li>
+        </ul>
+      </div>
+      <div class="chat-input-section">
+        <textarea id="chat-input" placeholder="Ask a question…" rows="3"></textarea>
+        <div class="btn-row">
+          <button id="send-chat-btn"   class="btn btn-primary">Send 📤</button>
+          <button id="clear-chat-btn"  class="btn btn-ghost">Clear</button>
+          <button id="back-from-chat-btn" class="btn btn-ghost">← Back</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ERROR VIEW ─────────────────────────────── -->
+    <div id="error-view" class="section hidden">
+      <h2>❌ Error</h2>
+      <div id="error-message" class="error-box"></div>
+      <button id="back-from-error-btn" class="btn btn-ghost">← Back</button>
+    </div>
+
+    <!-- ── SETTINGS VIEW ──────────────────────────── -->
+    <div id="settings-view" class="section hidden">
+      <h2>⚙️ Settings</h2>
+
+      <!-- Account Selector -->
+      <div class="form-section">
+        <label class="form-label">📧 Account</label>
+        <select id="s-account-select" class="form-select">
+          <option value="">Loading accounts…</option>
+        </select>
+      </div>
+
+      <!-- Fetch from server -->
+      <div class="form-section">
+        <button id="s-fetch-backend-btn" class="btn btn-outline" style="width:100%">🔍 Fill Settings from Server</button>
+        <div id="s-fetched-settings-preview" class="hidden" style="margin-top:8px;background:#f0f7f0;border:1px solid #4caf50;border-radius:8px;padding:10px;font-size:12px;max-height:180px;overflow-y:auto;">
+          <strong>📋 Settings from server:</strong>
+          <div id="s-fetched-settings-list" style="margin-top:6px;"></div>
+        </div>
+      </div>
+
+      <!-- Mode (mandatory) -->
+      <div class="form-section">
+        <label class="form-label">🔧 MODE <span style="color:#d93025;">*</span></label>
+        <select id="s-mode" class="form-select" required>
+          <option value="">— Choose a mode —</option>
+          <option value="manotr">Manotr (no API keys needed)</option>
+          <option value="local">Local (local URLs like Ollama)</option>
+          <option value="external">External API (your own API keys)</option>
+        </select>
+        <p class="hint" id="s-mode-hint"></p>
+      </div>
+
+      <!-- Agent URL — always visible; read-only/auto for Manotr, editable for others -->
+      <div id="s-agent-url-group" class="form-section">
+        <label class="form-label">🌐 AGENT URL</label>
+        <input type="url" id="s-agent-url" class="form-input" placeholder="Choose a mode first…" style="background:#f5f5f5;color:#aaa;">
+        <p class="hint" id="s-agent-url-hint">Choose a mode above to set the agent URL.</p>
+      </div>
+
+      <!-- Manotr auto-URL badge -->
+      <div id="s-manotr-url-info" style="display:none;margin:0 0 12px;padding:10px 14px;background:#e6f4ea;border:1px solid #a8d5b2;border-radius:6px;font-size:13px;color:#1e7e34;">
+        ✅ Auto-set to <strong>http://omb.manotr.com</strong> — edit only if you self-host
+      </div>
+
+      <details class="settings-group" id="s-llm-section" open>
+        <summary>🤖 LLM Configuration</summary>
+        <div class="form-section">
+          <label class="form-label">Provider</label>
+          <select id="s-llm-provider" class="form-select">
+            <option value="manotr">Manotr</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="groq">Groq</option>
+            <option value="ollama">Ollama</option>
+          </select>
+        </div>
+        <div class="form-section" id="s-llm-api-key-section">
+          <label class="form-label">API Key</label>
+          <input type="password" id="s-llm-api-key" class="form-input" placeholder="sk-…">
+        </div>
+        <!-- Fetch models button for cloud providers -->
+        <div class="form-section hidden" id="s-llm-cloud-fetch-section">
+          <button type="button" id="s-llm-cloud-fetch-btn" class="btn btn-outline" style="width:100%">✅ Validate API & Fetch Models</button>
+          <div id="s-llm-cloud-fetch-status" class="connect-status" style="margin-top:8px;"></div>
+        </div>
+        <div class="form-section" id="s-llm-model-section">
+          <label class="form-label">Model</label>
+          <select id="s-llm-model" class="form-select">
+            <option value="">— Select a model —</option>
+          </select>
+        </div>
+        <div class="form-section" id="s-llm-base-url-section">
+          <label class="form-label">Base URL (for Ollama/Local)</label>
+          <input type="url" id="s-llm-base-url" class="form-input" placeholder="http://localhost:11434">
+        </div>
+        <div class="form-section hidden" id="s-llm-ollama-api-key-section">
+          <label class="form-label">Ollama API Key <span style="font-weight:400;color:#888">(optional)</span></label>
+          <input type="password" id="s-llm-ollama-api-key" class="form-input" placeholder="Bearer token if required">
+        </div>
+        <!-- Fetch Ollama models button -->
+        <div class="form-section hidden" id="s-llm-ollama-fetch-section">
+          <button type="button" id="s-llm-ollama-fetch-btn" class="btn btn-outline" style="width:100%">✅ Connect to Ollama & Fetch Models</button>
+          <div id="s-llm-ollama-fetch-status" class="connect-status" style="margin-top:8px;"></div>
+        </div>
+      </details>
+
+      <details class="settings-group" id="s-emb-section">
+        <summary>🔢 Embedding Configuration</summary>
+        <div class="form-section">
+          <label class="form-label">Provider</label>
+          <select id="s-emb-provider" class="form-select">
+            <option value="manotr">Manotr</option>
+            <option value="openai">OpenAI</option>
+            <option value="ollama">Ollama</option>
+          </select>
+        </div>
+        <div class="form-section" id="s-emb-api-key-section">
+          <label class="form-label">API Key</label>
+          <input type="password" id="s-emb-api-key" class="form-input" placeholder="sk-…">
+        </div>
+        <!-- Fetch models button for cloud providers -->
+        <div class="form-section hidden" id="s-emb-cloud-fetch-section">
+          <button type="button" id="s-emb-cloud-fetch-btn" class="btn btn-outline" style="width:100%">✅ Validate API & Fetch Models</button>
+          <div id="s-emb-cloud-fetch-status" class="connect-status" style="margin-top:8px;"></div>
+        </div>
+        <div class="form-section" id="s-emb-model-section">
+          <label class="form-label">Model</label>
+          <select id="s-emb-model" class="form-select">
+            <option value="">— Select a model —</option>
+          </select>
+        </div>
+        <div class="form-section hidden" id="s-emb-base-url-section">
+          <label class="form-label">Base URL <span style="font-weight:400;color:#888">(for Ollama)</span></label>
+          <input type="url" id="s-emb-base-url" class="form-input" placeholder="http://localhost:11434">
+        </div>
+        <div class="form-section hidden" id="s-emb-ollama-api-key-section">
+          <label class="form-label">Ollama API Key <span style="font-weight:400;color:#888">(optional)</span></label>
+          <input type="password" id="s-emb-ollama-api-key" class="form-input" placeholder="Bearer token if required">
+        </div>
+        <!-- Fetch Ollama models button -->
+        <div class="form-section hidden" id="s-emb-ollama-fetch-section">
+          <button type="button" id="s-emb-ollama-fetch-btn" class="btn btn-outline" style="width:100%">✅ Connect to Ollama & Fetch Models</button>
+          <div id="s-emb-ollama-fetch-status" class="connect-status" style="margin-top:8px;"></div>
+        </div>
+      </details>
+
+      <details class="settings-group" id="s-vec-section">
+        <summary>🗄️ Vector DB Configuration</summary>
+        <div class="form-section">
+          <label class="form-label">Provider</label>
+          <select id="s-vec-provider" class="form-select">
+            <option value="manotr">Manotr</option>
+            <option value="pinecone">Pinecone</option>
+            <option value="qdrant">Qdrant</option>
+          </select>
+        </div>
+        <div class="form-section" id="s-vec-url-section">
+          <label class="form-label">URL</label>
+          <input type="url" id="s-vec-url" class="form-input" placeholder="https://…">
+        </div>
+        <div class="form-section" id="s-vec-api-key-section">
+          <label class="form-label">API Key</label>
+          <input type="password" id="s-vec-api-key" class="form-input" placeholder="…">
+        </div>
+      </details>
+
+      <details class="settings-group" open>
+        <summary>👤 User Profile <span style="color:#d93025;font-size:12px;font-weight:400;">(required)</span></summary>
+        <div class="form-section">
+          <label class="form-label">Name <span style="color:#d93025;">*</span></label>
+          <input type="text" id="s-user-name" class="form-input" placeholder="Your name" required>
+        </div>
+        <div class="form-section">
+          <label class="form-label">Position / Role <span style="color:#d93025;">*</span></label>
+          <input type="text" id="s-user-position" class="form-input" placeholder="e.g. Project Manager" required>
+        </div>
+        <div class="form-section">
+          <label class="form-label">Preferred Tone</label>
+          <select id="s-user-tone" class="form-select">
+            <option value="professional">Professional</option>
+            <option value="formal">Formal</option>
+            <option value="friendly">Friendly</option>
+            <option value="concise">Concise</option>
+          </select>
+        </div>
+        <div class="form-section">
+          <label class="form-label">Custom Instructions</label>
+          <textarea id="s-system-prompt" class="form-input" rows="3" placeholder="Additional instructions for the AI…"></textarea>
+        </div>
+        <div class="form-section">
+          <label class="form-label">Draft Font</label>
+          <select id="s-draft-font" class="form-select">
+            <option value="arial" selected>Arial (Default)</option>
+            <option value="courier-new">Courier New (MONOSPACE - TEST THIS!)</option>
+            <option value="comic-sans">Comic Sans (WEIRD - TEST THIS!)</option>
+            <option value="times-new-roman">Times New Roman</option>
+            <option value="georgia">Georgia</option>
+            <option value="verdana">Verdana</option>
+            <option value="impact">Impact (Bold & Weird)</option>
+            <option value="papyrus">Papyrus (Very Unusual)</option>
+          </select>
+          <p class="hint">Font for generated draft emails</p>
+        </div>
+      </details>
+
+      <div id="settings-status" class="status-msg hidden"></div>
+
+      <div class="btn-row">
+        <button id="save-settings-btn"  class="btn btn-primary">💾 Save</button>
+        <button id="sync-settings-btn"  class="btn btn-outline">🔄 Sync to Backend</button>
+        <button id="reset-settings-btn" class="btn btn-danger-outline">↩️ Reset</button>
+        <button id="back-from-settings-btn" class="btn btn-ghost">← Back</button>
+      </div>
+    </div>
+
+    <!-- ── HISTORY VIEW ──────────────────────────────── -->
+    <div id="history-view" class="section hidden">
+      <h2>📅 Index Email History</h2>
+      <p class="subtitle">Index past emails so the AI can answer questions about older threads.</p>
+
+      <!-- Account Selector FIX -->
+      <div class="form-section" style="padding:0 0 12px 0">
+        <label class="form-label">Select Account</label>
+        <select id="history-account-select" class="form-select">
+          <option value="">Loading accounts…</option>
+        </select>
+        <p class="hint">Choose which email account to index.</p>
+      </div>
+
+      <div class="form-section" style="padding:0 0 12px 0">
+        <label class="form-label">Process emails from last</label>
+        <select id="adv-months" class="form-select" style="width:auto;display:inline-block">
+          <option value="10days">Last 10 days</option>
+          <option value="1">1 month</option>
+          <option value="3" selected>3 months</option>
+          <option value="6">6 months</option>
+          <option value="12">1 year</option>
+          <option value="24">2 years</option>
+        </select>
+      </div>
+
+      <div id="history-running-msg" class="info-box hidden" style="margin-bottom:10px; background:#fff8e1; border-color:#f9a825; font-size:13px">
+        ⚠️ A job is already running. Cancel it or wait for it to finish before starting a new one.
+      </div>
+
+      <div class="btn-row">
+        <button id="run-bulk-btn"    class="btn btn-primary">▶️ Start Indexing</button>
+        <button id="bulk-status-btn" class="btn btn-outline">📊 View Status</button>
+      </div>
+
+      <!-- Inline confirm — shown instead of native confirm() which is blocked in extensions -->
+      <div id="bulk-confirm-box" class="info-box hidden" style="margin-top:10px">
+        <p id="bulk-confirm-msg" style="margin:0 0 8px"></p>
+        <div class="btn-row" style="margin:0">
+          <button id="bulk-confirm-yes-btn" class="btn btn-primary" style="min-width:90px">✅ Yes, Start</button>
+          <button id="bulk-confirm-no-btn"  class="btn btn-ghost">Cancel</button>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top:12px">
+        <button id="back-from-history-btn" class="btn btn-ghost">← Back</button>
+      </div>
+    </div>
+
+    <!-- ── ADVANCED SETTINGS VIEW ─────────────────── -->
+    <div id="advanced-view" class="section hidden">
+      <h2>🔧 Advanced Settings</h2>
+
+      <details class="settings-group" open>
+        <summary>🔔 Email Monitor</summary>
+        <p class="hint">Automatically tags incoming emails every minute using AI classification.</p>
+        <div class="form-section" style="display:flex;align-items:center;gap:10px">
+          <label class="toggle-switch">
+            <input type="checkbox" id="adv-monitor-toggle" checked>
+            <span class="toggle-slider"></span>
+          </label>
+          <span id="adv-monitor-label" style="font-size:13px;font-weight:600">Enabled</span>
+        </div>        <div class=\"form-section\">
+          <label class=\"form-label\">⏱️ Inactivity Cap (hours)</label>
+          <input type=\"number\" id=\"adv-monitor-inactivity-hours\" class=\"form-input\" min=\"1\" max=\"720\" value=\"12\" style=\"max-width:80px;\">
+          <p class=\"hint\">If you don't open Thunderbird for this many hours, only process emails from the last N hours on restart (prevents huge backlogs). Default: 12 hours.</p>
+        </div>        <div id="adv-monitor-status" class="status-msg hidden"></div>
+      </details>
+
+      <details class="settings-group">
+        <summary>🚫 Domain / Email Filters</summary>
+        <p class="hint">Emails from these domains/addresses will be excluded from bulk indexing.</p>
+        <div class="form-section">
+          <label class="form-label">Add domain or email</label>
+          <div style="display:flex;gap:6px">
+            <input type="text" id="adv-filter-input" class="form-input" placeholder="example.com or user@example.com">
+            <button id="adv-add-filter-btn" class="btn btn-outline" style="white-space:nowrap">+ Add</button>
+          </div>
+        </div>
+        <div id="adv-filter-list" class="filter-list"></div>
+        <div class="btn-row">
+          <button id="adv-save-filters-btn" class="btn btn-primary">💾 Save Filters</button>
+          <button id="adv-test-filters-btn" class="btn btn-outline">🧪 Test Filters</button>
+        </div>
+        <div id="adv-filter-result" class="status-msg hidden"></div>
+      </details>
+
+      <div class="btn-row">
+        <button id="back-from-advanced-btn" class="btn btn-ghost">← Back</button>
+      </div>
+    </div>
+
+    <!-- ── BULK STATUS VIEW ───────────────────────── -->
+    <div id="bulk-status-view" class="section hidden">
+      <h2>📊 Bulk Indexing Status</h2>
+
+      <div id="bulk-status-info" class="info-box">
+        <div class="status-row"><span class="status-label">Status:</span>    <span id="bs-status">—</span></div>
+        <div class="status-row"><span class="status-label">Range:</span>     <span id="bs-range">—</span></div>
+        <div class="status-row"><span class="status-label">Processed:</span> <span id="bs-labeled">—</span></div>
+        <div class="status-row"><span class="status-label">Skipped:</span>   <span id="bs-skipped">—</span></div>
+        <div class="status-row"><span class="status-label">Filtered:</span>  <span id="bs-filtered">—</span></div>
+        <div class="status-row"><span class="status-label">Errors:</span>    <span id="bs-errors">—</span></div>
+      </div>
+
+      <!-- ── PAUSE/RESUME INFO ────────────────────────────────────── -->
+      <div id="bs-pause-info" class="info-box hidden" style="background:#fff3cd; border-color:#ff9800; margin-top:10px;">
+        <p style="margin:0 0 6px; font-weight:600; color:#ff6f00;">⏸ Job Paused</p>
+        <div style="font-size:12px; margin:6px 0;">
+          <div><strong>Last processed:</strong> <span id="bs-last-subject">—</span> (ID: <span id="bs-last-msg-id">—</span>)</div>
+          <div><strong>Paused at:</strong> <span id="bs-paused-at">—</span></div>
+          <div><strong>Resume count:</strong> <span id="bs-resume-count">0</span></div>
+        </div>
+      </div>
+
+      <div class="progress-bar-wrap hidden" id="bs-progress-wrap">
+        <div class="progress-bar" id="bs-progress-bar"></div>
+      </div>
+
+      <div class="btn-row" id="bs-buttons-running">
+        <button id="bs-refresh-btn" class="btn btn-outline">🔄 Refresh</button>
+        <button id="bs-pause-btn"   class="btn btn-warning-outline">⏸ Pause</button>
+        <button id="bs-cancel-btn"  class="btn btn-danger-outline">⛔ Cancel</button>
+        <button id="back-from-bulk-btn" class="btn btn-ghost">← Back to History</button>
+      </div>
+
+      <div class="btn-row" id="bs-buttons-paused" style="display:none;">
+        <button id="bs-resume-btn" class="btn btn-primary">▶️ Resume</button>
+        <button id="bs-refresh-paused-btn" class="btn btn-outline">🔄 Refresh</button>
+        <button id="bs-cancel-paused-btn"  class="btn btn-danger-outline">⛔ Cancel</button>
+        <button id="back-from-paused-btn" class="btn btn-ghost">← Back to History</button>
+      </div>
+
+      <div id="bs-refresh-status" class="status-msg hidden" style="font-size:12px; margin-top:4px"></div>
+
+      <!-- Pause confirmation banner (hidden until pause is clicked) -->
+      <div id="bs-pause-confirm" class="info-box hidden" style="margin-top:10px; background:#fff3cd; border-color:#ff9800;">
+        <p style="margin:0 0 8px; font-weight:600; color:#ff6f00;">⏸ Job Paused!</p>
+        <p style="margin:0 0 10px; font-size:13px;">Your bulk indexing job has been paused. It will save its progress and can be resumed later.</p>
+        <div class="btn-row" style="margin:0">
+          <button id="bs-pause-ok-btn" class="btn btn-primary" style="min-width:80px">✅ OK</button>
+        </div>
+      </div>
+
+      <!-- Cancel confirmation banner (hidden until cancel is clicked) -->
+      <div id="bs-cancel-confirm" class="info-box hidden" style="margin-top:10px; background:#fce8e6; border-color:#d93025;">
+        <p style="margin:0 0 8px; font-weight:600; color:#d93025;">⛔ Cancellation sent!</p>
+        <p style="margin:0 0 10px; font-size:13px;">Your bulk indexing job has been cancelled. No more emails will be processed in this run.</p>
+        <div class="btn-row" style="margin:0">
+          <button id="bs-cancel-ok-btn" class="btn btn-primary" style="min-width:80px">✅ OK</button>
+        </div>
+      </div>
+
+      <!-- Resume confirmation banner (hidden until resume is clicked) -->
+      <div id="bs-resume-confirm" class="info-box hidden" style="margin-top:10px; background:#e8f5e9; border-color:#4caf50;">
+        <p style="margin:0 0 8px; font-weight:600; color:#2e7d32;">▶️ Resuming Job!</p>
+        <p style="margin:0 0 10px; font-size:13px;">Your bulk indexing job is resuming from where it was paused.</p>
+        <div class="btn-row" style="margin:0">
+          <button id="bs-resume-ok-btn" class="btn btn-primary" style="min-width:80px">✅ OK</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.container -->
+
+  <script src="../auth_fetch.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
