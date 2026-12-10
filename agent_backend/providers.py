@@ -34,7 +34,7 @@ CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
 GOOGLE_CLIENT_ID = CLIENT_ID
 GOOGLE_CLIENT_SECRET =CLIENT_SECRET
 
-# "https://0hweh9ls.pagekite.me/auth/google/callback"
+
 GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI")
 GOOGLE_TOKEN_URI = "https://oauth2.googleapis.com/token"
 
